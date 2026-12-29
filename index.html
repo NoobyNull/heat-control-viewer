@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heat Control</title>
 <link rel="icon" href="data:,">
-<meta name="description" content="Interactive 3D model of a two-zone heater pad controller. Look inside the box, run the working front panel with movable thermocouples and a cold spot, or watch a guided demonstration of one heat cycle.">
+<meta name="description" content="Interactive 3D model of a two-zone heater pad controller. Look inside the box, run the working front panel with movable thermocouples and a cold spot, watch a guided demonstration, or run four linked boxes on long heater strips.">
 <style>
 :root{--bg:#eef0f2;--panel:#fff;--ink:#1c2126;--mute:#56616b;--line:#d5dade;--accent:#b53a14;--on:#fff;--r:8px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#15181b;--panel:#1e2327;--ink:#e8ecef;--mute:#9aa6b1;--line:#3a434b;--accent:#ff8a5c;--on:#15181b}}
@@ -46,7 +46,18 @@ p{margin:0}.mute{color:var(--mute)}
 #lcd{width:100%;aspect-ratio:2;image-rendering:pixelated;background:#050607;border:6px solid #0b0b0c;border-radius:6px}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.keys button{padding:4px;min-height:42px}
 #stop{grid-column:1/-1;background:#c3241a;border-color:#8f150d;color:#fff;font-weight:700;min-height:44px}
-#say{min-height:3em}
+#say,#f-say{min-height:3em}
+.sub{display:flex;flex-direction:column;gap:12px}.sub[hidden]{display:none}.sub>*{flex:none}.pick.two{grid-template-columns:1fr 1fr}
+.keys .stop{grid-column:1/-1;background:#c3241a;border-color:#8f150d;color:#fff;font-weight:700;min-height:44px}.keys .stop[aria-pressed=true]{color:#fff}
+.num{width:92px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);min-height:34px}.row>.un{flex:none}.bad{color:#c3241a;font-weight:600}@media (prefers-color-scheme:dark){.bad{color:#ff8a7a}}
+#f-spots{display:grid;gap:8px}#f-spots:empty{display:none}.sp{display:grid;grid-template-columns:auto 1fr 64px auto;gap:8px;align-items:center}.sp input{width:100%}
+#plot{position:absolute;left:0;right:0;bottom:0;height:236px;background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column}#plot[hidden]{display:none}
+#units{display:grid;grid-template-columns:repeat(4,1fr);gap:0 10px;padding:8px 12px 4px 34px;line-height:1.3}#units b{color:var(--c);display:block}#units span{font-size:13px;font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){#units b{filter:brightness(1.6)}}
+#pw{position:relative;flex:1;overflow:hidden}#pw canvas{position:absolute;inset:0;width:100%;height:100%}
+.ph{position:absolute;left:0;top:0;width:32px;height:32px;min-height:0;margin:-16px 0 0 -16px;padding:0;border:0;background:none;touch-action:none;cursor:ew-resize}.ph[hidden]{display:none}.pr::after{content:'';position:absolute;inset:9px;border-radius:50%;background:var(--c);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--c)}
+.cs{width:44px;height:26px;margin:-13px 0 0 -22px;background:#0d4f80;color:#fff;border-radius:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#cap.top{bottom:auto;top:12px}#try4 .keys{grid-template-columns:1fr 1fr}
 #info{position:absolute;right:12px;bottom:12px;width:min(320px,calc(100% - 24px));padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 #info[hidden]{display:none}#info h2{font-size:15px;margin:0 30px 2px 0;overflow-wrap:anywhere}
 #info .x{position:absolute;top:6px;right:6px;border:0;font-size:18px;line-height:1;padding:4px 9px}
@@ -59,7 +70,7 @@ p{margin:0}.mute{color:var(--mute)}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;text-align:center;padding:16px}
 #hint{position:absolute;right:12px;top:12px;color:var(--mute);font-size:13px;pointer-events:none}
 @media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:1fr minmax(0,44dvh)}#side{order:2;border-right:0;border-top:1px solid var(--line)}#hint{display:none}#head{padding:10px 12px;grid-template-columns:auto 1fr;align-items:center}#head p{display:none}h1{font-size:16px}.pick button{padding:4px;font-size:13px}.pane{padding:12px}button,select{min-height:42px}#find{font-size:16px}
-#cap{bottom:8px;padding:8px 12px;font-size:14px}#cap b{font-size:15px}#info{bottom:8px;right:12px}#lcd{width:auto;height:118px;align-self:center}}
+#cap{bottom:8px;padding:8px 12px;font-size:14px}#cap b{font-size:15px}#info{bottom:8px;right:12px}#lcd{width:auto;height:118px;align-self:center}#plot{height:200px}#units{padding:6px 8px 2px;gap:0 6px}#units b{font-size:13px}#units span{font-size:11px;display:block}.num{min-height:42px;font-size:16px}#cap.top{top:6px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
@@ -77,17 +88,37 @@ p{margin:0}.mute{color:var(--mute)}
   <button id="all">Show all parts</button>
  </div>
  <div class="pane" id="try" hidden>
+  <div class="pick two sys" role="group" aria-label="Setup"><button data-u="1">One box</button><button data-u="4">Four boxes</button></div>
+  <div id="try1" class="sub">
   <canvas id="lcd" width="128" height="64" role="img" aria-label="Controller screen"></canvas>
   <div class="keys"><button id="kl">Left</button><button id="kp">Press</button><button id="kh">Hold</button><button id="kr">Right</button><button id="stop" aria-pressed="false">STOP</button></div>
   <p id="say" aria-live="polite"></p>
-  <div class="row"><span>Speed</span><div class="seg" id="spd"><button data-s="1">1x</button><button data-s="10">10x</button><button data-s="30">30x</button></div></div>
+  <div class="row"><span>Speed</span><div class="seg spd"><button data-s="1">1x</button><button data-s="10">10x</button><button data-s="30">30x</button></div></div>
   <div class="row"><label for="cg">Cold spot</label><input id="cg" type="range" min="0" max="2" step="0.1" value="0"><output id="cgo">Off</output></div>
   <div class="row"><label for="ck">Type</label><select id="ck"><option value="mass">Extra metal, warms up</option><option value="loss">Steady heat loss</option></select></div>
   <div class="row"><label for="mat">Plate</label><select id="mat"><option value="al">Aluminum</option><option value="cu">Copper</option><option value="br">Brass</option></select><select id="th" aria-label="Plate thickness"><option value="3.175">1/8 in</option><option value="6.35" selected>1/4 in</option><option value="12.7">1/2 in</option></select></div>
-  <div class="seg"><button id="cm" aria-pressed="false">Show small differences</button><button id="room">Cool to room</button><button id="run">Fake a runaway</button><button id="rev" aria-pressed="false">Swap line and neutral</button><button class="snd" aria-pressed="false">Beeper sound</button><button id="xr2" aria-pressed="false">See-through box</button></div>
+  <div class="seg"><button id="cm" aria-pressed="false">Show small differences</button><button id="tune1">Auto-tune</button><button id="room">Cool to room</button><button id="run">Fake a runaway</button><button id="rev" aria-pressed="false">Swap line and neutral</button><button class="snd" aria-pressed="false">Beeper sound</button><button id="xr2" aria-pressed="false">See-through box</button></div>
   <p class="mute">The plate is 12 x 8 in, with estimated heat loss to air. Use it to compare probe positions, not to predict your times.</p>
+  </div>
+  <div id="try4" class="sub" hidden>
+   <div class="keys"><button id="f-go">Start all</button><button id="f-tune">Auto-tune</button><button id="f-cool">Reset, cool</button><button id="f-link" aria-pressed="true">Linked</button><button id="f-stop" class="stop" aria-pressed="false">STOP</button></div>
+   <p id="f-say" aria-live="polite"></p>
+   <div class="row"><span>Chart</span><div class="seg"><button data-p="strip" aria-pressed="true">Along strip</button><button data-p="time" aria-pressed="false">Over time</button></div></div>
+   <div class="row"><span>Speed</span><div class="seg spd"><button data-s="1">1x</button><button data-s="10">10x</button><button data-s="30">30x</button></div></div>
+   <div class="row"><label for="f-hold">Hold at</label><input id="f-hold" class="num" type="number" min="33" max="225" step="0.1" value="93"><span class="un">°C</span></div>
+   <div class="row"><label for="f-trip">High trip</label><input id="f-trip" class="num" type="number" min="35" max="230" step="0.1" value="100"><span class="un">°C</span></div>
+   <p id="f-err" class="bad" role="alert" hidden></p>
+   <div id="f-spots"></div><button id="f-add">Add a cold spot</button>
+   <div class="row"><label for="f-len">Strips</label><select id="f-len"><option value="42">2 x 42 in on each box</option><option value="10.5">One 42 in run, split in four</option></select></div>
+   <div class="row"><label for="f-mat">Metal</label><select id="f-mat"><option value="al">Aluminum</option><option value="cu">Copper</option><option value="br">Brass</option></select><select id="f-th" aria-label="Metal thickness"><option value="3.175">1/8 in</option><option value="6.35" selected>1/4 in</option><option value="12.7">1/2 in</option></select></div>
+   <div class="row"><label for="f-cal">Probes</label><select id="f-cal"><option value="0">Perfect</option><option value="1">Real, not calibrated</option><option value="2">Real, calibrated at 90 and 110</option></select></div>
+   <div class="seg"><button id="f-un">Clear tuning</button></div>
+   <p id="f-k" class="mute"></p>
+   <p class="mute">This runs the controller's own control and link code. The strips are simulated at 5 W/in² with estimated heat loss, so compare runs with each other, not with a clock.</p>
+  </div>
  </div>
  <div class="pane" id="demo" hidden>
+  <div class="pick two sys" role="group" aria-label="Setup"><button data-u="1">One box</button><button data-u="4">Four boxes</button></div>
   <div class="seg"><button id="prev">Back</button><button id="play" aria-pressed="true">Pause</button><button id="next">Next</button><button class="snd" aria-pressed="false">Beeper sound</button></div>
   <ol id="steps"></ol>
  </div>
@@ -103,6 +134,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as sim from './sim.js';
+import {make} from './four.js';
 
 const REPO='NoobyNull/heat-control-viewer';
 const $=s=>document.querySelector(s),V3=(...a)=>new THREE.Vector3(...a),mm=(a,b,c)=>Math.max(b,Math.min(c,a));
@@ -114,11 +146,11 @@ const gunzip=async b=>new Uint8Array(await new Response(new Blob([b]).stream().p
 async function load(){
   if(!/^(localhost|127\.)/.test(location.hostname))try{
     const sha=await fetch(`https://api.github.com/repos/${REPO}/commits/main`).then(text).then(r=>r.json()).then(j=>j.sha).catch(()=>'main'),B=`https://cdn.jsdelivr.net/gh/${REPO}@${sha}/`;
-    const [s,m]=await Promise.all([fetch(B+'scene.json').then(text).then(r=>r.json()),fetch(B+'model.dat').then(text).then(r=>r.arrayBuffer())]);
-    return {scene:s,bytes:await gunzip(m),art:B+'board.jpg',src:sha}
+    const [s,m]=await Promise.all([fetch(B+'scene.json').then(text).then(r=>r.json()),fetch(B+'model.dat').then(text).then(r=>r.arrayBuffer())]),wasm=await fetch(B+'control.wasm').then(text).then(r=>r.arrayBuffer());
+    return {scene:s,bytes:await gunzip(m),art:B+'board.jpg',src:sha,wasm}
   }catch(e){console.info('GitHub copy not available, using the published copy:',e.message)}
-  const [s,m]=await Promise.all([fetch('scene.json').then(text).then(r=>r.json()),fetch('model.txt').then(text).then(r=>r.text())]);
-  return {scene:s,bytes:await gunzip(Uint8Array.from(atob(m),c=>c.charCodeAt(0))),art:'board.jpg',src:'local'}
+  const [s,m]=await Promise.all([fetch('scene.json').then(text).then(r=>r.json()),fetch('model.txt').then(text).then(r=>r.text())]),wasm=await fetch('control.wasm').then(text).then(r=>r.arrayBuffer());
+  return {scene:s,bytes:await gunzip(Uint8Array.from(atob(m),c=>c.charCodeAt(0))),art:'board.jpg',src:'local',wasm}
 }
 function decode(S,bytes){  // byte planes -> uint16 stream -> per-mesh deltas, as in seamer2-viewer
   const n=bytes.length/2,raw=new Uint16Array(n);for(let i=0;i<n;i++)raw[i]=bytes[i]|bytes[i+n]<<8;
@@ -129,36 +161,37 @@ function decode(S,bytes){  // byte planes -> uint16 stream -> per-mesh deltas, a
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(new THREE.BufferAttribute(I,1));
     const c=toCreasedNormals(g,Math.PI/6);g.dispose();c.computeBoundingSphere();return c})}
 
-const {scene:S,bytes,art,src}=await load().catch(e=>{fail(e);throw e});
+const {scene:S,bytes,art,src,wasm}=await load().catch(e=>{fail(e);throw e});
 let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){fail(Error('this browser has no 3D graphics'));throw e}
 const view=$('#view'),el=renderer.domElement;view.prepend(el);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.localClippingEnabled=true;
 const world=new THREE.Scene();world.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer),.04).texture;
-const camera=new THREE.PerspectiveCamera(32,1,5,9000);camera.up.set(0,0,1);
+const camera=new THREE.PerspectiveCamera(32,1,8,20000);camera.up.set(0,0,1);
 const controls=new OrbitControls(camera,el);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.98;
 let dirty=true;controls.addEventListener('change',()=>dirty=true);
 const clip=new THREE.Plane(V3(0,-1,0),1e4),std=o=>new THREE.MeshStandardMaterial({metalness:.25,roughness:.55,envMapIntensity:.82,side:THREE.DoubleSide,clippingPlanes:[clip],...o});
 const mat=std(),clear=std({transparent:true,opacity:.2,depthWrite:false}),geos=decode(S,bytes),G=S.geo;
 
+const one=new THREE.Group();world.add(one);
 // Parts with a role (cover, knob, lamps, fans) are their own mesh. Everything else is instanced.
 const groups=S.protos.map(()=>[]),keyed={},special=[];
 S.bodies.forEach(b=>{const m=b.m;b.M=new THREE.Matrix4().set(m[0],m[1],m[2],m[9],m[3],m[4],m[5],m[10],m[6],m[7],m[8],m[11],0,0,0,1);b.a=S.parts[b.q].a;b.on=true;
   if(/^Cover screw/.test(S.parts[b.q].n))b.k='lid';b.col=new THREE.Color().setRGB(...b.c,THREE.SRGBColorSpace);
-  if(b.k&&b.k!='pcb'&&b.k!='duct'){b.mesh=new THREE.Mesh(geos[b.p],std({color:b.col}));b.mesh.matrixAutoUpdate=false;b.mesh.userData.one=b;world.add(b.mesh);special.push(b);(keyed[b.k]??=[]).push(b)}
+  if(b.k&&b.k!='pcb'&&b.k!='duct'){b.mesh=new THREE.Mesh(geos[b.p],std({color:b.col}));b.mesh.matrixAutoUpdate=false;b.mesh.userData.one=b;one.add(b.mesh);special.push(b);(keyed[b.k]??=[]).push(b)}
   else{b.i=groups[b.p].length;groups[b.p].push(b)}});
-const meshes=geos.map((g,p)=>{if(!groups[p].length)return null;const im=new THREE.InstancedMesh(g,S.protos[p].t?clear:mat,groups[p].length);im.frustumCulled=false;im.userData.b=groups[p];groups[p].forEach(b=>{im.setColorAt(b.i,b.col);b.im=im});world.add(im);return im}).filter(Boolean);
+const meshes=geos.map((g,p)=>{if(!groups[p].length)return null;const im=new THREE.InstancedMesh(g,S.protos[p].t?clear:mat,groups[p].length);im.frustumCulled=false;im.userData.b=groups[p];groups[p].forEach(b=>{im.setColorAt(b.i,b.col);b.im=im});one.add(im);return im}).filter(Boolean);
 const shellMat=[...keyed.shell,...keyed.lid].map(b=>b.mesh.material);
 // board artwork
 const [X0,Y0,ZB]=G.board,tx=new THREE.TextureLoader().load(art,()=>dirty=true);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
-const bg=new THREE.PlaneGeometry(195,124);bg.rotateZ(Math.PI);const brd=new THREE.Mesh(bg,std({map:tx,polygonOffset:true,polygonOffsetFactor:-1}));brd.matrixAutoUpdate=false;world.add(brd);
+const bg=new THREE.PlaneGeometry(195,124);bg.rotateZ(Math.PI);const brd=new THREE.Mesh(bg,std({map:tx,polygonOffset:true,polygonOffsetFactor:-1}));brd.matrixAutoUpdate=false;one.add(brd);
 const brdM=new THREE.Matrix4().makeTranslation(X0-97.5,Y0+62,ZB+.03);
 // live display
 const lcd=$('#lcd'),lt=new THREE.CanvasTexture(lcd);lt.colorSpace=THREE.SRGBColorSpace;lt.magFilter=THREE.NearestFilter;lt.generateMipmaps=false;lt.minFilter=THREE.LinearFilter;
-const scrn=new THREE.Mesh(new THREE.PlaneGeometry(55,27.5),new THREE.MeshBasicMaterial({map:lt,toneMapped:false,clippingPlanes:[clip]}));scrn.geometry.rotateX(Math.PI/2);scrn.matrixAutoUpdate=false;world.add(scrn);
+const scrn=new THREE.Mesh(new THREE.PlaneGeometry(55,27.5),new THREE.MeshBasicMaterial({map:lt,toneMapped:false,clippingPlanes:[clip]}));scrn.geometry.rotateX(Math.PI/2);scrn.matrixAutoUpdate=false;one.add(scrn);
 const scrM=new THREE.Matrix4().makeTranslation(G.oled[0],-1.15,G.oled[1]);
 
 // heater pad, plate, cold spot and zone 1 probes
-const PX=420,PY=-10,PW=304.8,PH=203.2,pad=new THREE.Group(),box=(x,y,z,c,o)=>new THREE.Mesh(new THREE.BoxGeometry(x,y,z),std({color:c,clippingPlanes:[],...o}));world.add(pad);
+const PX=420,PY=-10,PW=304.8,PH=203.2,pad=new THREE.Group(),box=(x,y,z,c,o)=>new THREE.Mesh(new THREE.BoxGeometry(x,y,z),std({color:c,clippingPlanes:[],...o}));one.add(pad);
 const padB=box(PW,PH,2.5,0xb8391b,{roughness:.8,metalness:0});padB.position.set(PX+PW/2,PY+PH/2,1.25);const plate=box(PW,PH,1,0xb9bdc2,{metalness:.7,roughness:.35});pad.add(padB,plate);
 const hc=document.createElement('canvas');hc.width=sim.NX;hc.height=sim.NY;const hx=hc.getContext('2d'),im=hx.createImageData(sim.NX,sim.NY),ht=new THREE.CanvasTexture(hc);ht.colorSpace=THREE.SRGBColorSpace;ht.generateMipmaps=false;ht.minFilter=ht.magFilter=THREE.LinearFilter;
 const heat=new THREE.Mesh(new THREE.PlaneGeometry(PW-6,PH-6),new THREE.MeshBasicMaterial({map:ht,toneMapped:false}));pad.add(heat);
@@ -176,7 +209,7 @@ function paintHeat(){const T=sim.st.Z[0].T;let a=1e9,b=-1e9;for(const t of T){a=
   if(lump.visible)lump.material.color.setRGB(...ramp(sim.st.Z[0].tc).map(c=>c/255),THREE.SRGBColorSpace)}
 // room air through the channel, right to left
 const AN=260,af=new Float32Array(AN*3),ac=new Float32Array(AN*3),ag=new THREE.BufferGeometry(),[dx0,dx1,dy0,dy1,dz0,dz1]=G.duct,as=Array.from({length:AN},(_,i)=>[Math.random(),.12+.76*Math.random(),.1+.8*Math.random(),.8+.4*Math.random()]);
-ag.setAttribute('position',new THREE.BufferAttribute(af,3));ag.setAttribute('color',new THREE.BufferAttribute(ac,3));const air=new THREE.Points(ag,new THREE.PointsMaterial({size:4,vertexColors:true,transparent:true,opacity:.9}));air.frustumCulled=false;world.add(air);
+ag.setAttribute('position',new THREE.BufferAttribute(af,3));ag.setAttribute('color',new THREE.BufferAttribute(ac,3));const air=new THREE.Points(ag,new THREE.PointsMaterial({size:4,vertexColors:true,transparent:true,opacity:.9}));air.frustumCulled=false;one.add(air);
 
 // where everything sits: explode, cover lift, moving parts
 const OFF=[[0,0,0],[0,0,0],[0,-190,0],[170,0,0],[0,210,40],[0,0,110],[0,0,230],[0,0,230],[0,0,230]].map(a=>V3(...a)),Zr=new THREE.Matrix4().makeScale(0,0,0),M=new THREE.Matrix4(),R=new THREE.Matrix4();
@@ -214,7 +247,7 @@ S.asms.forEach((n,a)=>{const c=boxes[a]=Object.assign(document.createElement('in
   [...by[a]].sort((x,y)=>x[0].localeCompare(y[0],'en',{numeric:true})).forEach(([k,l])=>{const b=document.createElement('button');b.className='pt';for(const t of[k,l.length>1?'x'+l.length:''])b.append(Object.assign(document.createElement('span'),{textContent:t}));b.onclick=()=>find(l);d.append(b)});g.append(c,d);$('#tree').append(g)});
 $('#find').oninput=e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#tree .g').forEach(g=>{let n=0;g.querySelectorAll('.pt').forEach(p=>{const ok=!q||p.textContent.toLowerCase().includes(q);p.hidden=!ok;p.style.display=ok?'':'none';n+=ok});g.style.display=n?'':'none';g.querySelector('details').open=!!q&&n>0})};
 $('#all').onclick=()=>{hid.clear();boxes.forEach(c=>c.checked=true);vis()};
-const hl=new THREE.Group(),hm=new THREE.MeshBasicMaterial({color:0xff7a33,transparent:true,opacity:.5,depthTest:false,depthWrite:false,side:THREE.DoubleSide});world.add(hl);let selL=[];
+const hl=new THREE.Group(),hm=new THREE.MeshBasicMaterial({color:0xff7a33,transparent:true,opacity:.5,depthTest:false,depthWrite:false,side:THREE.DoubleSide});one.add(hl);let selL=[];
 const mxOf=(b,m)=>b.mesh?m.copy(b.mesh.matrix):m.copy(own(b));
 function mark(){hl.children.forEach(m=>{mxOf(m.userData.b,m.matrix);m.visible=m.userData.b.on;m.matrixWorldNeedsUpdate=true})}
 function select(l){hl.clear();selL=l;$('#info').hidden=!l.length;if(l.length){S.bodies.filter(b=>l.includes(b.q)).forEach(b=>{const m=new THREE.Mesh(geos[b.p],hm);m.matrixAutoUpdate=false;m.frustumCulled=false;m.renderOrder=5;m.userData.b=b;hl.add(m)});const p=S.parts[l[0]];$('#info h2').textContent=p.n+(l.length>1?' x'+l.length:'');$('#ia').textContent=S.asms[p.a];$('#is').textContent=p.s||'';mark()}dirty=true}
@@ -223,9 +256,9 @@ function find(l){l.forEach(q=>{hid.delete(q);boxes[S.parts[q].a].checked=true});
 $('#info .x').onclick=()=>select([]);$('#hide').onclick=()=>{selL.forEach(q=>hid.add(q));select([]);vis()};$('#iso').onclick=()=>{const a=S.parts[selL[0]].a;boxes.forEach((c,i)=>c.checked=i==a);vis()};
 
 // pointer: the 3D knob and STOP work in interactive mode, other clicks pick a part
-const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let mode='',dn=null;
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let mode='',dn=null,sys=1;
 const aim=e=>{const r=el.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(ptr,camera)};
-const hitAt=e=>{aim(e);return ray.intersectObjects([...meshes,...special.map(b=>b.mesh)],false).filter(h=>{const b=h.object.userData.one||h.object.userData.b[h.instanceId];return b.on&&clip.distanceToPoint(h.point)>=0&&h.object.visible&&!(isX&&(b.k=='lid'||b.k=='shell'))&&h.object.material!==clear}).map(h=>h.object.userData.one||h.object.userData.b[h.instanceId])[0]};
+const hitAt=e=>{if(sys==4)return;aim(e);return ray.intersectObjects([...meshes,...special.map(b=>b.mesh)],false).filter(h=>{const b=h.object.userData.one||h.object.userData.b[h.instanceId];return b.on&&clip.distanceToPoint(h.point)>=0&&h.object.visible&&!(isX&&(b.k=='lid'||b.k=='shell'))&&h.object.material!==clear}).map(h=>h.object.userData.one||h.object.userData.b[h.instanceId])[0]};
 view.addEventListener('pointerdown',e=>{if(e.target!==el)return;tw=null;$('#hint').hidden=true;const b=mode=='try'?hitAt(e):null;dn={x:e.clientX,y:e.clientY,x0:e.clientX,k:b?.k};
   if(b?.k=='knob'){controls.enabled=false;e.stopPropagation();el.setPointerCapture(e.pointerId);dn.t=setTimeout(()=>{if(dn&&!dn.mv){dn.k='';act(sim.hold)}},700)}else if(b?.k=='stop'){e.stopPropagation()}},true);
 view.addEventListener('pointermove',e=>{if(dn?.k=='knob'){const d=e.clientX-dn.x0;if(Math.abs(d)>4)clearTimeout(dn.t);if(Math.abs(d)>=16){dn.mv=1;clearTimeout(dn.t);act(()=>sim.turn(Math.sign(d)));dn.x0=e.clientX}}else if(!dn&&mode=='try'&&e.pointerType=='mouse'&&e.target===el){const k=hitAt(e)?.k;el.style.cursor=k=='knob'?'ew-resize':k=='stop'?'pointer':''}});
@@ -239,23 +272,24 @@ const AB='ABCD',hs=[0,1,2,3,4].map(i=>{const b=document.createElement('button');
   const plane=()=>new THREE.Plane(V3(0,0,1),-zt()),at=e=>{aim(e);return ray.ray.intersectPlane(plane(),V3())};
   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);const p=at(e),[x,y]=xy(...(i<4?D.pr[i]:[D.cx,D.cy]));if(p)g=[x-p.x,y-p.y]};b.onpointermove=e=>{if(!g)return;const p=at(e);if(p)set((p.x+g[0]-PX)/PW,1-(p.y+g[1]-PY)/PH)};b.onpointerup=b.onpointercancel=()=>g=null;
   b.onkeydown=e=>{const v={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.03],ArrowDown:[0,.03]}[e.key];if(v){e.preventDefault();const p=i<4?D.pr[i]:[D.cx,D.cy];set(p[0]+v[0],p[1]+v[1])}};return b});
-function tags(){const z=sim.st.Z[0],P=sim.rd(z),show=mode!='look'&&pad.visible&&tagOn;hs.forEach((b,i)=>{const on=show&&(i<4?i<P.length:sim.D.w>0);b.hidden=!on;if(!on)return;const [x,y]=xy(...(i<4?sim.D.pr[i]:[sim.D.cx,sim.D.cy])),v=V3(x,y,zt()+(i<4?14:lump.visible?lumpH()+8:4)).project(camera);b.style.transform=`translate(${(v.x+1)/2*el.clientWidth}px,${(1-v.y)/2*el.clientHeight}px)`;
+function tags(){const z=sim.st.Z[0],P=sim.rd(z),show=mode!='look'&&sys==1&&pad.visible&&tagOn;hs.forEach((b,i)=>{const on=show&&(i<4?i<P.length:sim.D.w>0);b.hidden=!on;if(!on)return;const [x,y]=xy(...(i<4?sim.D.pr[i]:[sim.D.cx,sim.D.cy])),v=V3(x,y,zt()+(i<4?14:lump.visible?lumpH()+8:4)).project(camera);b.style.transform=`translate(${(v.x+1)/2*el.clientWidth}px,${(1-v.y)/2*el.clientHeight}px)`;
   const t=i<4?AB[i]+' '+P[i].toFixed(1)+'°':'Cold spot '+(lump.visible?z.tc:sim.at(z.T,[sim.D.cx,sim.D.cy])).toFixed(1)+'°';if(b.firstChild.textContent!=t){b.firstChild.textContent=t;b.setAttribute('aria-label',(i<4?'Probe '+t:t)+'. Arrow keys move it')}})}let tagOn=true;
 
 // interactive controls
 let speed=30,beepAt=0;const pressed=(q,v)=>$(q).setAttribute('aria-pressed',v);
 $('#kl').onclick=()=>act(()=>sim.turn(-1));$('#kr').onclick=()=>act(()=>sim.turn(1));$('#kp').onclick=()=>act(sim.press);$('#kh').onclick=()=>act(sim.hold);$('#stop').onclick=()=>act(sim.hit);
-const setSpd=s=>{speed=s;document.querySelectorAll('#spd button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s==s))};document.querySelectorAll('#spd button').forEach(b=>b.onclick=()=>setSpd(+b.dataset.s));
+const setSpd=s=>{speed=s;document.querySelectorAll('.spd button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s==s))};document.querySelectorAll('.spd button').forEach(b=>b.onclick=()=>setSpd(+b.dataset.s));
 const cold=()=>{const D=sim.D,m=D.kind=='mass';D.w=+$('#cg').value;sim.setCs();$('#cgo').textContent=!D.w?'Off':m?D.w.toFixed(1)+' lb':D.w+' W';layPad()};$('#cg').oninput=cold;
 $('#ck').onchange=e=>{const g=$('#cg'),on=+g.value>0,m=e.target.value=='mass';sim.D.kind=e.target.value;g.max=m?2:60;g.step=m?.1:1;g.value=on?(m?.5:10):0;sim.st.Z[0].tc=sim.at(sim.st.Z[0].T,[sim.D.cx,sim.D.cy]);cold()};
 $('#mat').onchange=e=>{sim.D.mat=e.target.value;layPad()};$('#th').onchange=e=>{sim.D.th=+e.target.value;layPad()};
 $('#cm').onclick=()=>{diff=!diff;pressed('#cm',diff)};const room=()=>sim.live().forEach(z=>{z.T.fill(23);z.tc=23;z.heat=0;z.I=0;sim.probe(z)});$('#room').onclick=room;
+$('#tune1').onclick=()=>{if(!sim.live().every(z=>z.st=='READY')&&!sim.hot()&&!sim.st.stop){sim.st.scr='run';sim.press()}act(sim.tune)};
 const runaway=()=>{const s=sim.st;if(s.stop)return;s.scr='run';if(!sim.hot()){sim.live().forEach(z=>z.st='READY');sim.press()}s.stuck=!s.rev};$('#run').onclick=()=>act(runaway);
 $('#rev').onclick=()=>{const s=sim.st;s.rev=!s.rev;pressed('#rev',s.rev);if(s.rev&&!s.stop){s.scr='run';s.stuck=false;sim.swap()}};
 let ac2=null,sound=false;document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{sound=!sound;ac2??=new AudioContext();document.querySelectorAll('.snd').forEach(x=>x.setAttribute('aria-pressed',sound));if(sound)chirp(1)});
 function chirp(n){if(!sound||!ac2)return;for(let i=0;i<n;i++){const o=ac2.createOscillator(),g=ac2.createGain(),t=ac2.currentTime+i*.32;o.type='square';o.frequency.value=2700;g.gain.value=.05;o.connect(g).connect(ac2.destination);o.start(t);o.stop(t+.16)}}
 function say(){const s=sim.st,z=s.Z[0],now=performance.now(),e=/HEAT|SOAK/.test(z.st)&&z.ez<1&&sim.gap(z)>sim.C(z,'gap')*.8;
-  return s.stop?'Power to both outlets is cut. Click STOP again to release it, then press the knob to reset.':s.rev?'Line and neutral are swapped at the supply, so it will not heat.':s.stuck?'Output stuck on. Hit STOP, or watch it trip at '+sim.C(z,'max').toFixed(0)+'°C.':beepAt>now?'Beep. It has cooled to its set temperature.':s.scr=='top'&&s.sel==5?'Autotune is not simulated here.':s.scr!='run'?(s.ed?'Turn to change the value, press to save.':'Turn to scroll, press to select, hold to exit.'):sim.S.z2&&sim.over()?'Both pads together exceed the outlet limit, so the real controller would take turns.':z.st=='FAULT'?(z.why=='UNBALANCED'?'The coldest probe did not catch up in 15 minutes. Press to reset.':'Heater off. Press the knob to reset.'):e?'Probes are '+sim.gap(z).toFixed(1)+'°C apart, so power is eased until they even out.':z.st=='READY'?'Click the knob on the box to start. Drag it sideways to turn it, and drag the probes on the plate.':z.st=='HEAT'?'Heating to 90°C. The coldest probe is in control.':z.st=='SOAK'?'Soaking. The minute counts only while every probe is at 90°C or above.':z.st=='COOLING'?'Heater off. It beeps when the plate has cooled to '+sim.C(z,'beep').toFixed(0)+'°C.':'Done. Press the knob to reset.'}
+  return s.stop?'Power to both outlets is cut. Click STOP again to release it, then press the knob to reset.':s.rev?'Line and neutral are swapped at the supply, so it will not heat.':s.stuck?'Output stuck on. Hit STOP, or watch it trip at '+sim.C(z,'max').toFixed(0)+'°C.':beepAt>now?'Beep. It has cooled to its set temperature.':s.scr=='top'&&s.sel==5?'Press to auto-tune. It swings the heater around 15°C below the hold and measures the response.':s.scr!='run'?(s.ed?'Turn to change the value, press to save.':'Turn to scroll, press to select, hold to exit.'):sim.S.z2&&sim.over()?'Both pads together exceed the outlet limit, so the real controller would take turns.':z.st=='FAULT'?(z.why=='UNBALANCED'?'The coldest probe did not catch up in 15 minutes. Press to reset.':'Heater off. Press the knob to reset.'):e?'Probes are '+sim.gap(z).toFixed(1)+'°C apart, so power is eased until they even out.':z.st=='READY'?'Click the knob on the box to start. Drag it sideways to turn it, and drag the probes on the plate.':z.st=='TUNE'?'Auto-tuning: full on and off around '+(sim.C(z,'hold')-15).toFixed(0)+'°C, then it works out its own settings.':z.st=='HEAT'?'Heating to 90°C. The coldest probe is in control.':z.st=='SOAK'?'Soaking. The minute counts only while every probe is at 90°C or above.':z.st=='COOLING'?'Heater off. It beeps when the plate has cooled to '+sim.C(z,'beep').toFixed(0)+'°C.':'Done. Press the knob to reset.'}
 
 // demonstration: every step sets its own state, so any of them can be opened directly
 const ff=(f,max=4000)=>{for(let t=0;t<max&&!f();t+=.5)sim.tick(.5)},Zz=()=>sim.st.Z[0];
@@ -273,37 +307,73 @@ const DEMO=[
  ['If an output sticks on','A runaway heats past the limit. STOP cuts the relays to both outlets, in this box and any linked to it.',12,()=>{start(0);ff(()=>sim.lo(Zz())>84);sim.st.stuck=true},5,[V3(170,0,74),V3(.1,-1,.15),130],{pad:1,at:[[5,()=>{if(!sim.st.stop)sim.hit()}]]}],
  ['Beep when it is ready to handle','After the soak it cools with the heater off, and beeps at the temperature you set.',11,()=>{start(0);ff(()=>Zz().st=='COOLING');ff(()=>sim.hi(Zz())<46)},55,[V3(330,60,50),V3(-.2,-1,.6),370],{pad:1}]];
 let di=0,dt0=0,playing=false,fired=0;
-DEMO.forEach((d,i)=>{const l=document.createElement('li'),b=document.createElement('button');b.textContent=(i+1)+'. '+d[0];b.onclick=()=>demo(i);l.append(b);$('#steps').append(l)});
-function demo(i){di=(i+DEMO.length)%DEMO.length;const d=DEMO[di],o=d[6]||{};d[3]();lastSt=Zz().st;dt0=0;fired=0;speed=d[4];ex=0;padOn=!!o.pad;tagOn=true;cover(!!o.lid);xray(!!o.xray);layPad();look(...d[5]);$('#cap b').textContent=d[0];$('#cap span').textContent=d[1];document.querySelectorAll('#steps button').forEach((b,k)=>{b.setAttribute('aria-pressed',k==di);if(k==di)b.scrollIntoView({block:'nearest'})});place()}
+const Q=await make({S,geos,world,camera,wasm,view,std,ramp:t=>ramp(t)});
+const four=(o={})=>{Q.untune();Q.err(0);Q.s.past=null;Q.s.run=null;Object.assign(Q.s,{link:true,len:42,mm:6.35,mat:'al',spots:[],hold:93,trip:100},o);Q.cool();Q.layout()};
+const COLD=()=>[{x:.30,kind:'mass',size:.15},{x:.93,kind:'mass',size:.08}],until=(f,m=2400)=>{for(let t=0;t<m&&!f(Q.info());t+=2)Q.tick(10)},whole=()=>until(()=>!Q.busy());
+const all=(d=V3(-.8,-1,.62),r=1130)=>[V3(-120,-70,0),d,r];
+const DEMO4=[
+ ['Four boxes, 14 ft of heat','Each box runs its own 2 x 42 in strip with four probes. One cable links them.',9,()=>{four()},0,all()],
+ ['Any knob starts all four','Pressing one knob starts every box. The lowest-numbered box on the cable leads, with no setup.',10,()=>{four()},14,all(),{at:[[1.2,()=>Q.start()]]}],
+ ['Cold spots without the link','Two spots of extra metal hold back units 2 and 4. On their own, units 1 and 3 finish more than ten minutes before unit 2.',13,()=>{four({link:false,spots:COLD()});Q.start()},85,all(),{view:'time'}],
+ ['The link makes them wait','Same cold spots, now linked. The faster strips hold back so all four climb together. Dashed lines are the run before.',14,()=>{four({link:false,spots:COLD()});Q.start();whole();Q.cool();Q.s.link=true;Q.fresh();Q.wire();Q.start()},75,all(),{view:'time'}],
+ ['They arrive together','The soak minute starts only when all 16 probes are at 90°C or above, so every strip gets the same soak.',11,()=>{four({spots:COLD()});Q.start();until(I=>I.every(b=>b.lo>86))},16,all()],
+ ['Move a cold spot mid-run','The spot slides from unit 2 to unit 3. The group follows whichever strip is now the slowest.',15,()=>{four({spots:[{x:.30,kind:'mass',size:.12}]});Q.start();until(I=>I[0].t>100)},14,all(V3(-.45,-1,.8),1150),{each:t=>{const k=mm((t-3)/6,0,1);Q.moveSpot(0,.30+.36*k*k*(3-2*k))}}],
+ ['Auto-tune learns the strip','Each box switches full on and off around 78°C, then measures the swing and how long it takes.',15,()=>{four();Q.tune()},31,all(),{view:'time'}],
+ ['Before and after tuning','Dashed: factory settings. Solid: tuned. It gets to 90°C sooner and overshoots less.',13,()=>{four();Q.start();whole();Q.cool();Q.tune();whole();Q.cool();Q.start()},24,all(),{view:'time'}],
+ ['Probes that read wrong','Uncalibrated type K probes can be a couple of degrees off. The dots are readings, the lines are the real temperature.',10,()=>{four();Q.err(1);Q.start();until(I=>I[0].st=='SOAK')},3,all(V3(-.45,-1,.8),1150)],
+ ['Calibrated at 90 and 110°C','Each probe is compared with a reference at two points and corrected. The dots now sit on the lines.',10,()=>{four();Q.err(2);Q.start();until(I=>I[0].st=='SOAK')},3,all(V3(-.45,-1,.8),1150)],
+ ['One STOP stops all four','The STOP buttons share one loop. Pressing any of them drops the relays in every box.',10,()=>{four({spots:COLD()});Q.start();until(I=>I[0].t>150)},10,all(),{at:[[3,()=>{if(!Q.s.stop)Q.stop()}]]}]];
+const steps=()=>sys==4?DEMO4:DEMO;
+const list=()=>{$('#steps').replaceChildren();steps().forEach((d,i)=>{const l=document.createElement('li'),b=document.createElement('button');b.textContent=(i+1)+'. '+d[0];b.onclick=()=>demo(i);l.append(b);$('#steps').append(l)})};
+function demo(i){di=(i+steps().length)%steps().length;const d=steps()[di],o=d[6]||{};if(sys==4){chart(o.view||'strip');diff=false}d[3]();lastSt=Zz().st;dt0=0;fired=0;speed=d[4];ex=0;padOn=!!o.pad;tagOn=true;cover(!!o.lid);xray(!!o.xray);layPad();look(...(sys==4?wide(d[5]):d[5]));$('#cap b').textContent=d[0];$('#cap span').textContent=d[1];document.querySelectorAll('#steps button').forEach((b,k)=>{b.setAttribute('aria-pressed',k==di);if(k==di)b.scrollIntoView({block:'nearest'})});place()}
 const play=on=>{playing=on;$('#play').textContent=on?'Pause':'Play';pressed('#play',on)};$('#play').onclick=()=>play(!playing);$('#prev').onclick=()=>demo(di-1);$('#next').onclick=()=>demo(di+1);
 
-function setMode(m){if(m==mode)return;mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m));for(const k of['look','try','demo'])$('#'+k).hidden=k!=m;history.replaceState(null,'',m=='look'?location.pathname:'#'+(m=='try'?'interactive':'demo'));
+// a long run needs more distance on a narrow screen, but not all of it: the ends may run off
+const wide=([t,d,k])=>[t,d,camera.aspect<1?k*.62:camera.aspect<1.6?k*.85:k*1.04];
+const chart=p=>{Q.s.plot=p;document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==p))};
+const spotRows=()=>{$('#f-spots').replaceChildren(...Q.s.spots.map((c,i)=>{const d=document.createElement('div');d.className='sp';d.innerHTML='<span>'+(i+1)+'</span><select aria-label="Cold spot '+(i+1)+' type"><option value="mass">Extra metal</option><option value="loss">Heat loss</option></select><input type="range" aria-label="Cold spot '+(i+1)+' size"><button aria-label="Remove cold spot '+(i+1)+'">×</button>';const[k,g,x]=[d.children[1],d.children[2],d.children[3]];
+  k.value=c.kind;const l=c.kind=='loss';g.min=l?1:.02;g.max=l?20:.4;g.step=l?1:.02;g.value=c.size;g.title=c.size+(l?' W':' lb');k.onchange=()=>{c.kind=k.value;c.size=k.value=='loss'?5:.12;Q.put();Q.dirtySpots();spotRows()};g.oninput=()=>{c.size=+g.value;g.title=c.size+(l?' W':' lb');Q.put();Q.dirtySpots()};x.onclick=()=>{Q.s.spots.splice(i,1);Q.put();Q.dirtySpots();spotRows()};return d}));$('#f-add').disabled=Q.s.spots.length>5};
+$('#f-add').onclick=()=>{const p=[.3,.62,.93,.12,.48,.78].find(x=>!Q.s.spots.some(c=>Math.abs(c.x-x)<.03))??.5;Q.s.spots.push({x:p,kind:'mass',size:.12});Q.put();Q.dirtySpots();spotRows();chart('strip')};
+$('#f-go').onclick=()=>{if(Q.busy()){Q.x.stop();return}Q.start()};$('#f-tune').onclick=()=>{Q.tune();if(!Q.s.stop)chart('time')};$('#f-cool').onclick=()=>Q.cool();$('#f-stop').onclick=()=>Q.stop();
+$('#f-link').onclick=()=>{Q.set({link:!Q.s.link});pressed('#f-link',Q.s.link)};$('#f-un').onclick=()=>{if(!Q.busy())Q.untune()};document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>chart(b.dataset.p));
+$('#f-len').onchange=e=>{Q.s.run=Q.s.past=null;Q.set({len:+e.target.value});const v=Q.view();look(...wide([v.t,v.d,v.r]))};$('#f-mat').onchange=e=>{Q.s.run=Q.s.past=null;Q.set({mat:e.target.value})};$('#f-th').onchange=e=>{Q.s.run=Q.s.past=null;Q.set({mm:+e.target.value})};$('#f-cal').onchange=e=>Q.err(+e.target.value);
+const lim=()=>{const h=+$('#f-hold').value,t=+$('#f-trip').value,ok=Q.limits(h,t);$('#f-err').hidden=ok;$('#f-err').textContent=ok?'':t<=h?'High trip has to be above the hold temperature. Still using '+Q.s.trip+'°C.':h-3+5>=t-0||t-(h-3)<=5?'High trip has to be more than 2°C above the hold. Still using '+Q.s.trip+'°C.':'Out of range. Still holding at '+Q.s.hold+'°C with the trip at '+Q.s.trip+'°C.'};$('#f-hold').onchange=$('#f-trip').onchange=lim;
+function say4(I){const s=Q.s,f=I.find(b=>b.st=='FAULT'&&b.why!='OTHER BOX'),n=I.indexOf(f)+1,lo=Math.min(...I.map(b=>b.lo)),t=I.find(b=>b.st=='TUNE'),a=s.run?.arr.filter(v=>v)||[],b='Start all to run, or auto-tune first. Add cold spots and drag them along the chart.';
+  return s.stop?'STOP is in. All four boxes are off. Click it again to release.':f?(f.why=='UNBALANCED'?`Unit ${n} could not bring its cold spot up in 15 minutes, so the run stopped. Make the spot smaller, or link the boxes.`:`Unit ${n}: ${f.why.toLowerCase()}. ${s.link?'The linked boxes stopped with it. ':''}Reset to try again.`):t?`Auto-tuning around ${(s.hold-15).toFixed(0)}°C. Each box is measuring its own strip.`:I.some(b=>b.st=='HEAT')?(s.link?'Linked: boxes that get ahead wait for the slowest one, now at '+lo.toFixed(1)+'°C.':'Not linked: each box heats at its own pace.'):I.some(b=>b.st=='SOAK')?'Soaking for one minute, with every probe at temperature.':a.length==4?`Reached temperature ${Math.round(Math.max(...a)-Math.min(...a))} s apart. Peak ${s.run.peak.toFixed(1)}°C. Start again to compare.`:s.run?.label=='Auto-tune'?'Tuned. Reset and cool, then start to see the difference.':b}
+function setSys(u){if(u==sys)return;sys=u;const m=mode;mode='';setMode(m)}document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>setSys(+b.dataset.u));
+function setMode(m){if(m==mode)return;mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m));for(const k of['look','try','demo'])$('#'+k).hidden=k!=m;history.replaceState(null,'',m=='look'?location.pathname:'#'+(m=='try'?'interactive':'demo')+(sys==4?'-4':''));
+  const f4=sys==4&&m!='look';document.querySelectorAll('[data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u==sys));$('#try1').hidden=sys==4;$('#try4').hidden=sys!=4;one.visible=!f4;Q.root.visible=f4;Q.plot.hidden=!f4;$('#cap').classList.toggle('top',f4);list();size();
   select([]);hid.clear();boxes.forEach(c=>c.checked=true);$('#sec').value=1;section();ex=0;$('#ex').value=0;el.style.cursor='';$('#cap').hidden=m!='demo';vis();sim.reset();pressed('#rev',false);
   $('#hint').hidden=false;$('#hint').textContent=m=='try'?'Click the knob or STOP, drag the probes, drag empty space to orbit':'Drag to orbit, right-drag to pan, scroll to zoom'+(m=='look'?', click a part for details':'');
+  if(m=='demo'&&f4)$('#hint').hidden=true;
   if(m=='demo'){play(true);demo(0);return}
+  if(f4){$('#hint').textContent='Drag to orbit, right-drag to pan, scroll to zoom';four();setSpd(30);chart('strip');pressed('#f-link',true);$('#f-hold').value=93;$('#f-trip').value=100;$('#f-err').hidden=true;$('#f-len').value='42';$('#f-mat').value='al';$('#f-th').value='6.35';$('#f-cal').value='0';spotRows();const v=Q.view();look(...wide([v.t,v.d,v.r]));return}
   cover(false);xray(false);padOn=m=='try';pressed('#padb',padOn);if(m=='try'){setSpd(30);diff=false;pressed('#cm',false);$('#cg').value=0;$('#ck').value='mass';$('#cg').max=2;$('#cg').step=.1;$('#mat').value='al';$('#th').value='6.35';cold();look(camera.aspect<1?V3(345,30,40):V3(365,50,45),V3(-.18,-1,.72),camera.aspect<1?400:camera.aspect<1.3?350:315)}else look(C0,V3(-.55,-1,.6),215);layPad();place()}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 // loop
-let last=performance.now(),lastSt='READY',tp=0;
+let acc4=0,last=performance.now(),lastSt='READY',tp=0;
 const lit=(k,on,c)=>keyed[k].forEach(b=>{b.mesh.material.emissive.set(on?c:0);b.mesh.material.emissiveIntensity=on?1.6:0});
-function frame(n){requestAnimationFrame(frame);const real=Math.min(.1,(n-last)/1000);last=n;const run=mode=='try'||(mode=='demo'&&playing);
-  if(run){let d=real*speed;while(d>0){sim.tick(Math.min(d,.25));d-=.25}if(mode=='demo'){dt0+=real;const o=DEMO[di][6]||{};(o.at||[]).forEach(([t,f],i)=>{if(i>=fired&&dt0>=t){fired=i+1;f()}});if(dt0>DEMO[di][2])demo(di+1)}
+function frame(n){requestAnimationFrame(frame);const real=Math.min(.1,(n-last)/1000);last=n;const act_=mode!='look',run=mode=='try'||(mode=='demo'&&playing);
+  const f4=sys==4&&act_;if(f4&&run){acc4+=real*speed*5;const k=Math.floor(acc4);acc4-=k;Q.tick(k)}
+  if(run){let d=f4?0:real*speed;while(d>0){sim.tick(Math.min(d,.25));d-=.25}if(mode=='demo'){dt0+=real;const o=steps()[di][6]||{};o.each?.(dt0);(o.at||[]).forEach(([t,f],i)=>{if(i>=fired&&dt0>=t){fired=i+1;f()}});if(dt0>steps()[di][2])demo(di+1)}
     const st=Zz().st;if(st=='DONE'&&lastSt=='COOLING'){beepAt=n+2500;chirp(3)}lastSt=st}
-  const act_=mode!='look',hotNow=act_&&sim.live().some(z=>/HEAT|SOAK/.test(z.st)||(z.st=='COOLING'&&z.heat>1)),fan=hotNow&&(run||mode!='demo');
+  const hotNow=act_&&sim.live().some(z=>/HEAT|SOAK|TUNE/.test(z.st)||(z.st=='COOLING'&&z.heat>1)),fan=hotNow&&(run||mode!='demo');
   if(tw){const u=Math.min(1,(n-tw.s)/FLY),e=u*u*(3-2*u);camera.position.lerpVectors(tw.p0,tw.p1,e);controls.target.lerpVectors(tw.t0,tw.t1,e);if(u>=1)tw=null;dirty=true}
+  if(f4){l0=20;sp=80;const I=Q.paint(n);if(mode=='try'){const m=say4(I),b=I.some(b=>b.k[0]>.0501);if($('#f-say').textContent!=m)$('#f-say').textContent=m;const g=Q.busy()?'Stop heating':'Start all';if($('#f-go').textContent!=g)$('#f-go').textContent=g;const q=b?'Tuned. '+I.map((b,u)=>`Unit ${u+1}: P ${b.k[0].toFixed(3)}, I ${b.k[1].toFixed(5)}, D ${b.k[2].toFixed(2)}`).join('. ')+'.':'Factory settings, not tuned.';if($('#f-k').textContent!=q)$('#f-k').textContent=q;const st=Q.s.stop?'STOP is in. Click to release':'STOP';if($('#f-stop').textContent!=st){$('#f-stop').textContent=st;pressed('#f-stop',Q.s.stop)}}controls.update();renderer.render(world,camera);tags();return}
   if(Math.abs(lid-lidTo)>.001){lid=FLY?lid+mm(lidTo-lid,-real*1.3,real*1.3):lidTo;movers();mark();dirty=true}
   const sy=sim.st.stop?5:0;if(stopY!=sy){stopY=sy;movers()}
   if(fan&&(FLY||1)){spin+=real*23;movers()}air.visible=hotNow&&ex<.02&&(lid>.5||isX)&&mode!='look';
   if(air.visible){as.forEach((a,i)=>{if(fan)a[0]=(a[0]+real*.45*a[3])%1;const x=dx1+55-a[0]*(dx1-dx0+110),w=mm((115-x)/70,0,1);af.set([x,dy0+a[1]*(dy1-dy0),dz0+a[2]*(dz1-dz0)],i*3);ac.set([.25+.75*w,.6-.25*w,1-.85*w],i*3)});ag.attributes.position.needsUpdate=ag.attributes.color.needsUpdate=true}
   if(act_||n-tp>500){dirty=true;tp=n;sim.render(lcd,sim.screen());lt.needsUpdate=true;if(pad.visible)paintHeat();
-    [0,1].forEach(i=>{const z=sim.st.Z[i],used=!i||sim.S.z2;lit('red'+(i+1),act_&&used&&z.pw>0&&n%2000<z.pw*20,0xff2010);lit('grn'+(i+1),act_&&used&&!/HEAT|SOAK/.test(z.st),0x10e050)});
+    [0,1].forEach(i=>{const z=sim.st.Z[i],used=!i||sim.S.z2;lit('red'+(i+1),act_&&used&&z.pw>0&&n%2000<z.pw*20,0xff2010);lit('grn'+(i+1),act_&&used&&!/HEAT|SOAK|TUNE/.test(z.st),0x10e050)});
     if(mode=='try'){const m=say();if($('#say').textContent!=m)$('#say').textContent=m;const s=sim.st.stop,t=s?'STOP is in. Click to release':'STOP';if($('#stop').textContent!=t){$('#stop').textContent=t;pressed('#stop',s)}}}
   controls.update();if(dirty){dirty=false;renderer.render(world,camera);tags()}}
-const size=()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);dirty=true};new ResizeObserver(size).observe(view);size();
-look(C0,V3(-.55,-1,.6),215,true);setMode({'#interactive':'try','#demo':'demo'}[location.hash]||'look');addEventListener('hashchange',()=>setMode({'#interactive':'try','#demo':'demo'}[location.hash]||'look'));
+function size(){const w=view.clientWidth,h=view.clientHeight-(Q.plot.hidden?0:Q.plot.offsetHeight);if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);dirty=true}new ResizeObserver(size).observe(view);size();
+function hash(){const h=location.hash;const u=/-4$/.test(h)?4:1,m=h.startsWith('#interactive')?'try':h.startsWith('#demo')?'demo':'look';if(u!=sys&&m!='look'){sys=u;mode=''}setMode(m)}
+look(C0,V3(-.55,-1,.6),215,true);hash();addEventListener('hashchange',()=>hash());
 $('#load').remove();requestAnimationFrame(frame);
-window.__viewer={S,sim,camera,controls,setMode,demo,play,cover,xray,find,src,keyed,project:(x,y,z)=>{const v=V3(x,y,z).project(camera),r=el.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
+window.__viewer={S,sim,Q,setSys,chart,camera,controls,setMode,demo,play,cover,xray,find,src,keyed,project:(x,y,z)=>{const v=V3(x,y,z).project(camera),r=el.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
 </script>
 </body>
 </html>

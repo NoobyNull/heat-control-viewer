@@ -15,7 +15,7 @@ const zone=i=>({i,st:'READY',T:new Float32Array(NX*NY).fill(23),tc:23,T2:new Flo
 const rd=z=>z.p.slice(0,z.n||C(z,'n')).map((t,i)=>t+(z.n?0:C(z,'o'+'abcd'[i]))),lo=z=>Math.min(...rd(z)),hi=z=>Math.max(...rd(z)),gap=z=>hi(z)-lo(z);
 let Z=[zone(0),zone(1)],view=0,rev=false,scr='run',sel=0,ed=false,grp=0,speed=30,ang=0,beep=0,stop=false,stuck=false;
 const g=(n,k,u,lo,hi,s,d,p)=>({n,k,u,lo,hi,s,d,p});
-const zi=x=>[g('PROBES','n'+x,'',1,4,1,0),g('GAP LIMIT','gap'+x,'C',1,9.9,.1,1),g('TARGET','min'+x,'C',25,225,.1,1),g('HOLD AT','hold'+x,'C',30,225,.1,1),g('FAULT ABOVE','max'+x,'C',35,230,.1,1),g('SOAK TIME','soak'+x,'S',0,3600,1,0),g('BEEP AT','beep'+x,'C',25,200,.1,1),...[...AB].map((c,i)=>g('OFFSET '+c,'o'+'abcd'[i]+x,'C',-20,20,.1,1,i+1)),g('PAD WATTS','w'+x,'W',5,5000,1,0),g('WATTS/IN2','d'+x,'',.1,50,.1,1)];
+const zi=x=>[g('PROBES','n'+x,'',1,4,1,0),g('GAP LIMIT','gap'+x,'C',1,9.9,.1,1),g('TARGET','min'+x,'C',25,225,.1,1),g('HOLD AT','hold'+x,'C',30,225,.1,1),g('HIGH TRIP','max'+x,'C',35,230,.1,1),g('SOAK TIME','soak'+x,'S',0,3600,1,0),g('BEEP AT','beep'+x,'C',25,200,.1,1),...[...AB].map((c,i)=>g('OFFSET '+c,'o'+'abcd'[i]+x,'C',-20,20,.1,1,i+1)),g('PAD WATTS','w'+x,'W',5,5000,1,0),g('WATTS/IN2','d'+x,'',.1,50,.1,1)];
 const lists=[zi(''),zi('2'),[g('LINE VOLTS','line','V',90,250,1,0),g('PAD VOLTS','pad','V',90,250,1,0),g('OUTLET AMPS','amps','A',1,30,.1,1)]];
 const list=i=>lists[i].filter(q=>!q.p||S[i?'n2':'n']>=q.p);
 const top_=['BACK','ZONE 1 SETUP','ZONE 2 SETUP','ZONE 2','OUTLET','AUTOTUNE'];
@@ -26,8 +26,8 @@ function pen(cv){const c=cv.getContext('2d');c.fillStyle='#050607';c.fillRect(0,
  txt(s,x,y,k=1){for(const ch of String(s).toUpperCase()){p.glyph(ch=='°'?DEG:F[ch.charCodeAt(0)-32]||F[31],x,y,k);x+=6*k}},
  rt:(s,x,y,k=1)=>p.txt(s,x-p.w(s,k),y,k)};return p}
 function tag(p,s,x,y){const w=p.w(s)+5;p.box(x-w,y,w,11);p.inv(1);p.txt(s,x-w+3,y+2);p.inv(0)}
-const sub=(z)=>z.st=='SOAK'?Math.ceil(z.soak)+'S LEFT':z.st=='HEAT'?z.pw+'% PWR':z.st=='COOLING'?'BEEP '+C(z,'beep').toFixed(0)+'°':'SET '+C(z,'min').toFixed(0)+'°';
-const sh=z=>z.st=='SOAK'?Math.ceil(z.soak)+'S':z.st=='HEAT'?z.pw+'%':'';
+const sub=(z)=>z.st=='TUNE'?'AT '+(C(z,'hold')-15).toFixed(0)+'°':z.st=='SOAK'?Math.ceil(z.soak)+'S LEFT':z.st=='HEAT'?z.pw+'% PWR':z.st=='COOLING'?'BEEP '+C(z,'beep').toFixed(0)+'°':'SET '+C(z,'min').toFixed(0)+'°';
+const sh=z=>z.st=='TUNE'?z.pw+'%':z.st=='SOAK'?Math.ceil(z.soak)+'S':z.st=='HEAT'?z.pw+'%':'';
 function render(cv,s){const p=pen(cv),z=s.Z;
  if(s.scr=='run'){
   if(s.two){[0,1].forEach(i=>{const y=i*28,q=z[i],P=rd(q),L=lo(q);p.txt(i+1,0,y+4);p.txt(L.toFixed(L>=100?0:1)+'°',9,y,2);tag(p,q.st=='COOLING'?'COOL':q.st,128,y);p.txt(sh(q),71,y+4);
@@ -46,35 +46,41 @@ function render(cv,s){const p=pen(cv),z=s.Z;
   L.slice(f,f+5).forEach((r,i)=>{const y=i*13,me=f+i==s.sel;if(me&&!s.ed)p.box(0,y,124,12);p.inv(me&&!s.ed);p.txt(r[0],3,y+3);
    if(me&&s.ed){const w=p.w(r[1])+6;p.box(124-w,y,w,12);p.inv(1)}p.rt(r[1],121,y+3);p.inv(0)});
   p.box(126,Math.round(f/L.length*64),2,Math.ceil(5/L.length*64))}}
-const live=()=>Z.slice(0,S.z2?2:1),hot=()=>live().some(z=>z.st=='HEAT'||z.st=='SOAK');
+const live=()=>Z.slice(0,S.z2?2:1),hot=()=>live().some(z=>z.st=='HEAT'||z.st=='SOAK'||z.st=='TUNE');
+// Relay auto-tune, as in the firmware: full on and off around 15C under the hold, then gains from the swing and its period.
+function tuneStep(z,dt){const T=z.tn,L=lo(z),t=C(z,'hold')-15,cap=100*Math.min(1,(S.pad/S.line)**2);T.t+=dt;T.hi=Math.max(T.hi,L);T.lo=Math.min(T.lo,L);
+ if(T.on&&L>t+.5)T.on=false;else if(!T.on&&L<t-.5){T.on=true;if(T.x&&++T.n>1){T.a+=(T.hi-T.lo)/2;T.p+=T.t-T.x}T.x=T.t;T.hi=-1e9;T.lo=1e9;
+  if(T.n>=4){const p=T.p/3,k=.2*4*(cap/2)/(Math.PI*T.a/3);S['g'+(z.i?2:'')]=[k,k/(p*2.2),k*p/6.3];z.st='COOLING';z.pw=0;return}}
+ z.pw=T.on?Math.round(cap):0;if(T.t>7200)Object.assign(z,{st:'FAULT',why:'TUNE FAILED',more:'NO STEADY SWING',pw:0})}
+function tune(){if(stop||rev||!live().every(z=>z.st=='READY'))return;scr='run';view=1;live().forEach(z=>Object.assign(z,{st:'TUNE',hist:[],tn:{on:true,t:0,x:0,n:0,a:0,p:0,hi:-1e9,lo:1e9}}))}
 function tick(dt){for(const z of live()){
-  const amb=22,b=z.st=='HEAT'||z.st=='SOAK',N=C(z,'n'),G=C(z,'gap'),M=C(z,'min'),X=C(z,'max'),lim=v=>Math.max(0,Math.min(1,v));
-  if(b){const L=lo(z);z.ez=N>1?Math.min(lim((1.2-gap(z)/G)/.4),lim((X-1-hi(z))/2)):1;const e=C(z,'hold')-L,cap=100*Math.min(1,(S.pad/S.line)**2)*z.ez,sl=(L-z.L)/dt;z.L=L;z.sl=(z.sl||0)+(sl-(z.sl||0))*Math.min(1,dt/3);const pd=e*8-z.sl*90;if(!((pd+z.I>=cap&&e>0)||(pd+z.I<=0&&e<0)))z.I=Math.max(0,Math.min(92,z.I+e*.05*dt));z.pw=Math.round(Math.max(0,Math.min(cap,pd+z.I)));if(stuck)z.pw=100;
+  const b=z.st=='HEAT'||z.st=='SOAK',N=C(z,'n'),G=C(z,'gap'),M=C(z,'min'),X=C(z,'max'),lim=v=>Math.max(0,Math.min(1,v));
+  if(z.st=='TUNE')tuneStep(z,dt);else if(b){const L=lo(z);z.ez=N>1?Math.min(lim((1.2-gap(z)/G)/.4),lim((X-1-hi(z))/2)):1;const e=C(z,'hold')-L,cap=100*Math.min(1,(S.pad/S.line)**2)*z.ez,sl=(L-z.L)/dt;z.L=L;z.sl=(z.sl||0)+(sl-(z.sl||0))*Math.min(1,dt/3);const K=S['g'+(z.i?2:'')]||[8,.05,90],pd=e*K[0]-z.sl*K[2];if(!((pd+z.I>=cap&&e>0)||(pd+z.I<=0&&e<0)))z.I=Math.max(0,Math.min(92,z.I+e*K[1]*dt));z.pw=Math.round(Math.max(0,Math.min(cap,pd+z.I)));if(stuck)z.pw=100;
    if(z.ez>=1||L>=z.sc+1||(z.st=='SOAK'&&L>=M)){z.sc=L;z.sT=0}else z.sT+=dt}else{z.pw=0;z.ez=1;z.I=0;z.sl=0;z.L=lo(z)}
   z.heat+=(z.pw/100*C(z,'w')*(S.line/S.pad)**2-z.heat)*Math.min(1,dt/10);plate(z,z.heat,dt);probe(z);
   const L=lo(z),H=hi(z),nm=t=>(z.i+1)+AB[rd(z).indexOf(t)];
   if(z.st=='HEAT'&&L>=M){z.st='SOAK';z.soak=C(z,'soak')}
   else if(z.st=='SOAK'){z.soak=L<M?C(z,'soak'):z.soak-dt;if(z.soak<=0)z.st='COOLING'}
   else if(z.st=='COOLING'&&H<=C(z,'beep')){z.st='DONE';beep=performance.now()+2500}
-  if(H>X&&b)Object.assign(z,{st:'FAULT',why:'TOO HOT',more:'PROBE '+nm(H)+' OVER '+X.toFixed(0)+'°C'}),z.pw=0,stuck=false;
+  if(H>X&&(b||z.st=='TUNE'))Object.assign(z,{st:'FAULT',why:'TOO HOT',more:'PROBE '+nm(H)+' OVER '+X.toFixed(0)+'°C'}),z.pw=0,stuck=false;
   else if(b&&z.sT>900)Object.assign(z,{st:'FAULT',why:'UNBALANCED',more:nm(L)+' COLD, GAP '+gap(z).toFixed(1)+'°C',pw:0});
   z.acc=(z.acc||0)+dt;while(z.acc>5){z.acc-=5;if(z.st!='READY'&&z.st!='DONE')z.hist.push(lo(z))}}}
 const over=()=>(S.w+(S.z2?S.w2:0))/S.pad*S.line/S.pad>S.amps;
 function hit(){stop=!stop;stuck=false;if(stop){scr='run';ed=false;live().forEach(z=>Object.assign(z,{st:'FAULT',why:'STOPPED',more:'TWIST RED BUTTON',pw:0}))}}
 const swap=()=>live().forEach(z=>Object.assign(z,{st:'FAULT',why:'REVERSED',more:'LINE/NEUTRAL SWAPPED',pw:0}));
-function press(){if(stop)return;if(scr=='run'&&rev){swap();return}if(scr=='run'){if(hot())Z.forEach(z=>{if(/HEAT|SOAK/.test(z.st))z.st='COOLING'});
+function press(){if(stop)return;if(scr=='run'&&rev){swap();return}if(scr=='run'){if(hot())Z.forEach(z=>{if(/HEAT|SOAK|TUNE/.test(z.st))z.st='COOLING'});
    else if(live().some(z=>z.st!='READY'))live().forEach(z=>Object.assign(z,{st:'READY',hist:[]}));
    else live().forEach(z=>Object.assign(z,{st:'HEAT',hist:[],soak:C(z,'soak'),sc:lo(z),sT:0}))}
- else if(scr=='top'){if(!sel)scr='run';else if(sel==3){S.z2=!S.z2;Z[1]=zone(1)}else if(sel<5){grp=sel==4?2:sel-1;scr='list';sel=0}}
+ else if(scr=='top'){if(!sel)scr='run';else if(sel==3){S.z2=!S.z2;Z[1]=zone(1)}else if(sel==5)tune();else if(sel<5){grp=sel==4?2:sel-1;scr='list';sel=0}}
  else if(ed)ed=false;else if(!sel){scr='top';sel=grp==2?4:grp+1}else ed=true}
 function hold(){if(stop)return;if(scr!='run'){scr='run';ed=false}else if(live().every(z=>z.st=='READY')){scr='top';sel=0}}
 function turn(n){ang+=n*18;if(scr=='run'){view=n>0?1:0;return}
- if(ed){const i=list(grp)[sel-1];S[i.k]=+Math.max(i.lo,Math.min(i.hi,S[i.k]+n*i.s)).toFixed(1)}
+ if(ed){const i=list(grp)[sel-1];const x=i.k.endsWith('2')?'2':'';let a=i.lo,b=i.hi;if(i.k=='max'+x)a=Math.max(a,S['hold'+x]+1);if(i.k=='hold'+x){a=Math.max(a,S['min'+x]);b=Math.min(b,S['max'+x]-1)}if(i.k=='min'+x)b=Math.min(b,S['hold'+x]);S[i.k]=+Math.max(a,Math.min(b,S[i.k]+n*i.s)).toFixed(1)}
  else sel=Math.max(0,Math.min((scr=='top'?top_.length:list(grp).length+1)-1,sel+n))}
 
 export const AB_=AB;
-export {S,C,NX,NY,AMB,D,at,PR0,probe,setCs,rd,lo,hi,gap,render,live,hot,tick,over,hit,swap,press,hold,turn};
+export {S,C,NX,NY,AMB,D,at,PR0,probe,setCs,rd,lo,hi,gap,render,live,hot,tick,over,hit,swap,press,hold,turn,tune};
 export const st={get Z(){return Z},get scr(){return scr},get sel(){return sel},get ed(){return ed},get grp(){return grp},get view(){return view},get ang(){return ang},get stop(){return stop},get stuck(){return stuck},get rev(){return rev},
  set stuck(v){stuck=v},set rev(v){rev=v},set scr(v){scr=v;ed=false}};
 export const screen=()=>({Z,scr,sel,ed,grp,two:S.z2,view,hint:hot()?'PRESS TO STOP':live().every(z=>z.st=='READY')?'PRESS TO START':'PRESS TO RESET'});
-export function reset(){for(const k in base)S[k]=S[k+2]=base[k];S.z2=false;stop=stuck=rev=ed=false;scr='run';view=0;Z=[zone(0),zone(1)];D.pr=PR0.map(p=>[...p]);D.cx=.82;D.cy=.72;D.w=0;D.kind='mass';D.mat='al';D.th=6.35;setCs()}
+export function reset(){for(const k in base)S[k]=S[k+2]=base[k];S.g=S.g2=null;S.z2=false;stop=stuck=rev=ed=false;scr='run';view=0;Z=[zone(0),zone(1)];D.pr=PR0.map(p=>[...p]);D.cx=.82;D.cy=.72;D.w=0;D.kind='mass';D.mat='al';D.th=6.35;setCs()}
