@@ -216,7 +216,7 @@ const AN=260,af=new Float32Array(AN*3),ac=new Float32Array(AN*3),ag=new THREE.Bu
 ag.setAttribute('position',new THREE.BufferAttribute(af,3));ag.setAttribute('color',new THREE.BufferAttribute(ac,3));const air=new THREE.Points(ag,new THREE.PointsMaterial({size:4,vertexColors:true,transparent:true,opacity:.9}));air.frustumCulled=false;one.add(air);
 
 // where everything sits: explode, cover lift, moving parts
-const OFF=[[0,0,0],[0,0,0],[0,-190,0],[170,0,0],[0,210,40],[0,0,110],[0,0,230],[0,0,230],[0,0,230]].map(a=>V3(...a)),Zr=new THREE.Matrix4().makeScale(0,0,0),M=new THREE.Matrix4(),R=new THREE.Matrix4();
+const OFF=[[0,0,0],[0,0,0],[0,-190,0],[170,0,0],[0,210,40],[0,0,110],[0,0,230],[0,0,230],[0,0,230],[0,0,110]].map(a=>V3(...a)),Zr=new THREE.Matrix4().makeScale(0,0,0),M=new THREE.Matrix4(),R=new THREE.Matrix4();
 let lid=0,lidTo=0,ex=0,spin=0,stopY=0,shown=true;
 function place(){const move=b=>{M.copy(b.M);const o=OFF[b.a];M.elements[12]+=o.x*ex;M.elements[13]+=o.y*ex;M.elements[14]+=o.z*ex;return M};
   S.bodies.forEach(b=>{if(b.im)b.im.setMatrixAt(b.i,b.on?move(b):Zr)});meshes.forEach(m=>m.instanceMatrix.needsUpdate=true);
