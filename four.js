@@ -14,7 +14,7 @@ export async function make({S,geos,world,camera,wasm,view,std,ramp}){
   const info=()=>{const f=F(x.info(),160);return Array.from({length:s.n},(_,u)=>{const o=f.subarray(u*40,u*40+40);return{st:s.stop&&ST[o[0]]!='FAULT'?'FAULT':ST[o[0]],why:s.stop?'STOPPED':FL[o[1]],lo:o[2],hi:o[3],pw:Math.round(o[4]*100),soak:o[5],master:!!o[6],k:[o[7],o[8],o[9]],wait:!!o[10],ease:!!o[11],t:o[12],p:[...o.subarray(13,17)],real:[...o.subarray(17,21)],pos:[...o.subarray(21,25)]}})};
   const busy=()=>info().some(b=>/HEAT|SOAK|TUNE/.test(b.st));
   const put=()=>{for(let i=0;i<6;i++){const c=s.spots[i];x.setSpot(i,c?1:0,c?c.x:0,c&&c.kind=='loss'?1:0,c?c.size:0)}};
-  const fresh=()=>{x.units(s.n);x.linked(s.link?1:0);const[k,v]=MAT[s.mat];x.metal(s.mm,k,v);x.limits(s.hold,s.trip);x.setup(s.len,s.len<40?1:0)};
+  const fresh=()=>{x.units(s.n);x.linked(s.link?1:0);const[k,v]=MAT[s.mat];x.metal(s.mm,k,v);x.limits(s.hold,s.trip);x.ramp?.(s.ramp||0);x.setup(s.len,s.len<40?1:0)};
   const keep=()=>{if(s.run?.t.length>8&&s.run.label!='Auto-tune')s.past=s.run};
   const cool=()=>{keep();x.stop();x.reset();s.stop=false;put();x.room();fresh();s.run=null;s.ran=false};
   const rec=label=>{s.run={label,t:[],u:[[],[],[],[]],arr:[0,0,0,0],peak:0,end:0}};
@@ -82,6 +82,6 @@ export async function make({S,geos,world,camera,wasm,view,std,ramp}){
     draw(I);return I}
   err(0);put();x.room();fresh();layout();
   return{root,plot,s,x,info,busy,tick,start,tune,stop,cool,fresh,put,err,layout,paint,dirtySpots,moveSpot,wire,geo,X,MAT,COL,
-    set:(o)=>{Object.assign(s,o);cool();layout()},limits:(h,t)=>{const ok=!!x.limits(h,t);if(ok){s.hold=h;s.trip=t}return ok},untune:()=>{x.untune()},
+    set:(o)=>{Object.assign(s,o);cool();layout()},ramp:r=>{const ok=!!x.ramp?.(r);if(ok)s.ramp=r;return ok},limits:(h,t)=>{const ok=!!x.limits(h,t);if(ok){s.hold=h;s.trip=t}return ok},untune:()=>{x.untune()},
     units:n=>{s.run=s.past=null;s.n=n;cool();layout()},view:()=>s.len<40?{t:V3(0,-20,10),d:V3(-.28,-1,.62),r:150+82*s.n}:{t:V3(-30*s.n,-70,0),d:V3(-.8,-1,.62),r:130+250*s.n}};
 }
