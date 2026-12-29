@@ -109,10 +109,11 @@ const $=s=>document.querySelector(s),V3=(...a)=>new THREE.Vector3(...a),mm=(a,b,
 const fail=e=>{$('#load').textContent='The model did not load ('+e.message+'). Check your connection and reload the page.';console.error(e)};
 const text=async r=>{if(!r.ok)throw Error(r.url.split('/').pop()+' '+r.status);return r};
 const gunzip=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-// The newest commit on GitHub holds the model. If it can't be reached, the copy published with this page is used.
+// The newest commit on GitHub holds the model. If the commit lookup is rate limited, @main is used, which can lag up to 12 h.
+// If GitHub's copy can't be reached at all, the copy published with this page is used.
 async function load(){
   if(!/^(localhost|127\.)/.test(location.hostname))try{
-    const sha=(await (await text(await fetch(`https://api.github.com/repos/${REPO}/commits/main`))).json()).sha,B=`https://cdn.jsdelivr.net/gh/${REPO}@${sha}/`;
+    const sha=await fetch(`https://api.github.com/repos/${REPO}/commits/main`).then(text).then(r=>r.json()).then(j=>j.sha).catch(()=>'main'),B=`https://cdn.jsdelivr.net/gh/${REPO}@${sha}/`;
     const [s,m]=await Promise.all([fetch(B+'scene.json').then(text).then(r=>r.json()),fetch(B+'model.dat').then(text).then(r=>r.arrayBuffer())]);
     return {scene:s,bytes:await gunzip(m),art:B+'board.jpg',src:sha}
   }catch(e){console.info('GitHub copy not available, using the published copy:',e.message)}
