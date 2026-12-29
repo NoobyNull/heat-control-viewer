@@ -85,3 +85,11 @@ export const st={get Z(){return Z},get scr(){return scr},get sel(){return sel},g
  set stuck(v){stuck=v},set rev(v){rev=v},set scr(v){scr=v;ed=false}};
 export const screen=()=>({Z,scr,sel,ed,grp,two:S.z2,view,hint:hot()?'PRESS TO STOP':live().every(z=>z.st=='READY')?'PRESS TO START':'PRESS TO RESET'});
 export function reset(){for(const k in base)S[k]=S[k+2]=base[k];S.g=S.g2=null;S.units=1;S.z2=false;stop=stuck=rev=ed=false;scr='run';view=0;Z=[zone(0),zone(1)];D.pr=PR0.map(p=>[...p]);D.cx=.82;D.cy=.72;D.w=0;D.kind='mass';D.mat='al';D.th=6.35;setCs()}
+
+// Panel light codes, the same table as lib/control/lights.cpp (the page test compares them): color, second color, beat.
+export const CODES=[['Starting up',0xffffff,0,1],['Ready',0x00ff00,0,0],['Heating',0xff5a00,0,0],['Waiting for a cold spot or another unit',0xff5a00,0,1],['Soaking',0xaa00ff,0,0],['Auto-tuning',0xaa00ff,0,1],['Cooling',0x003cff,0,0],['Done, safe to handle',0x00ff00,0,1],['STOP is pressed',0xff0000,0,0],['Fault on this unit',0xff0000,0,2],['Stopped by another unit, or one is missing',0xff0000,0,3],['Line and neutral reversed',0xff0000,0x003cff,4],
+ ['Outlet not in use',0,0,0],['Outlet off and cool',0x00ff00,0,0],['Outlet has power',0xff0000,0,0],['Outlet off, pad still hot',0xff5a00,0,0],['Outlet live when it should be off',0xff0000,0,2]];
+export const BEAT=['solid','slow flash','fast flash','double flash','alternating'];
+export const light=(c,ms)=>{const[,a,b,k]=CODES[c],t=ms%1000;return(k==0||(k==1&&t<500)||(k==2&&t%250<125)||(k==3&&(t<120||(t>=240&&t<360)))||(k==4&&t%500<250))?a:b};
+export const outletCode=(used,cmd,live,hot)=>live&&!cmd?16:!used?12:live?14:hot>50?15:13;
+export const unitCode=(zs,o={})=>{const has=s=>zs.some(z=>z.st==s),f=zs.find(z=>z.st=='FAULT');return o.stop?8:o.rev?11:f?(/OTHER|LINK|MISSING/.test(f.why)?10:9):has('TUNE')?5:has('HEAT')?(zs.some(z=>z.st=='HEAT'&&(z.wait||z.ease||z.ez<1))?3:2):has('SOAK')?4:has('COOLING')?6:has('DONE')?7:1};

@@ -10,10 +10,10 @@ def cyl(ax,p,d,l):                 # axis: 'y' runs +y, 'x' runs +x, 'z' runs +z
 S=[]                               # name, shape, rgb, alpha group
 add=lambda n,s,c,g='in': S.append((n,s,c,g))
 shell=box(0,W,0,D,0,H).edges('|Z').fillet(8).cut(box(t,W-t,t,D-t,t,H-t))
-OUT=(76,57); LAMP=[(48,106),(92,106)]; GRN=[(64,106),(108,106)]; OLED=(180,88); KN=(180,36); ST=(252,62)
+OUT=(76,57); LAMP=[(OUT[0]-19.4,106),(OUT[0]+19.4,106)]; UNIT=(252,109); OLED=(180,88); KN=(180,36); ST=(252,62)
 SX=98.5; SZ=(16,104); BK=(SX-37.5,SX+37.5,36,61); YB=262.2; YD=260.2; ZD=(12,108); TC=[(y,z) for z in(55,82) for y in(110,140,170,200)]
 cuts=[box(OUT[0]-36,OUT[0]+36,-1,t+1,OUT[1]-17,OUT[1]+17), box(OLED[0]-28.5,OLED[0]+28.5,-1,t+1,OLED[1]-15,OLED[1]+15), cyl('y',(KN[0],-1,KN[1]),9,t+2), cyl('y',(ST[0],-1,ST[1]),22.3,t+2)]
-cuts+=[cyl('y',(x,-1,z),8,t+2) for x,z in LAMP+GRN]+[box(W-t-1,W+1,y-8.4,y+8.4,z-4.1,z+4.1) for y,z in TC]
+cuts+=[cyl('y',(x,-1,z),8,t+2) for x,z in LAMP+[UNIT]]+[box(W-t-1,W+1,y-8.4,y+8.4,z-4.1,z+4.1) for y,z in TC]
 cuts+=[cyl('x',(-1,236,42),22,t+2), cyl('x',(W-t-1,50,60),12.5,t+2)]+[cyl('x',(W-t-1,234,z),15.5,t+2) for z in(48,80)]
 SL=[(YD+6+k*7.6,z) for k in range(5) for z in(38,82)]            # 4 mm air slots, both ends
 cuts+=[box(xx-1,xx+t+2,y-2,y+2,z-17,z+17) for xx in(0,W-t) for y,z in SL]
@@ -35,8 +35,7 @@ for s,n in((-1,'zone 1'),(1,'zone 2')):
     for dz,w in((6.3,8),(-6.3,6.4)): f=f.cut(box(OUT[0]+s*19.4-w/2+2*1,OUT[0]+s*19.4+w/2+2,-7,2,OUT[1]+dz-.9,OUT[1]+dz+.9))
     f=f.cut(cyl('y',(OUT[0]+s*19.4-8.5,-7,OUT[1]),4.8,9)); add('outlet half '+n,f,(.85,.84,.8))
 add('outlet body',box(OUT[0]-34,OUT[0]+34,3.2,33,OUT[1]-16.5,OUT[1]+16.5),(.8,.78,.72))
-for i,(x,z) in enumerate(LAMP): add(f'red lamp 120V zone {i+1}',cyl('y',(x,-4,z),10,4).edges('<Y').fillet(1.5).union(cyl('y',(x,0,z),7.8,26)),(.85,.05,.05))
-for i,(x,z) in enumerate(GRN): add(f'green lamp zone {i+1}',cyl('y',(x,-4,z),10,4).edges('<Y').fillet(1.5).union(cyl('y',(x,0,z),7.8,20)),(.05,.65,.2))
+for n,(x,z) in (('outlet light zone 1',LAMP[0]),('outlet light zone 2',LAMP[1]),('unit status light',UNIT)): add(n,cyl('y',(x,-4,z),10,4).edges('<Y').fillet(1.5).union(cyl('y',(x,0,z),7.8,20)),(.82,.84,.86))
 add('display bezel, plastic',box(OLED[0]-36,OLED[0]+36,-2.5,0,OLED[1]-24,OLED[1]+24).edges('|Y').fillet(3).cut(box(OLED[0]-28.5,OLED[0]+28.5,-3,1,OLED[1]-15,OLED[1]+15)),BLK)
 add('display glass',box(OLED[0]-28.4,OLED[0]+28.4,-1,1.2,OLED[1]-14.9,OLED[1]+14.9),(.02,.05,.12))
 add('display module',box(OLED[0]-30.75,OLED[0]+30.75,t,t+6,OLED[1]-19.75,OLED[1]+19.75),(.03,.12,.35))
