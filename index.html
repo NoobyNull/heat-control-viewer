@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heat Control</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Interactive 3D model of a two-zone heater pad controller. Look inside the box, run the working front panel with movable thermocouples and a cold spot, or watch a guided demonstration of one heat cycle.">
+<style>
+:root{--bg:#eef0f2;--panel:#fff;--ink:#1c2126;--mute:#56616b;--line:#d5dade;--accent:#b53a14;--on:#fff;--r:8px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#15181b;--panel:#1e2327;--ink:#e8ecef;--mute:#9aa6b1;--line:#3a434b;--accent:#ff8a5c;--on:#15181b}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font)}
+body{display:grid;grid-template-columns:330px 1fr;height:100dvh}
+#side{display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);overflow:hidden}
+#view{position:relative;overflow:hidden;touch-action:none}
+canvas{display:block}
+h1{font-size:18px;margin:0}
+#head{padding:14px 14px 12px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.pick button{border:0;border-radius:0;min-height:40px;font-weight:600}
+.pick button+button{border-left:1px solid var(--line)}
+.pick [aria-pressed=true]{background:var(--accent);color:var(--on)}
+button,select{font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:4px 10px;min-height:34px;cursor:pointer}
+select{background:var(--panel)}
+button:hover{border-color:var(--accent)}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.pick button[aria-pressed=true]{color:var(--on)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.pick :focus-visible{outline-offset:-4px;outline-color:currentColor}
+.pane{display:flex;flex-direction:column;gap:12px;padding:14px;overflow:auto;flex:1}
+.pane>*{flex:none}
+.pane[hidden]{display:none}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.row{display:flex;align-items:center;gap:10px}.row label,.row>span{flex:0 0 74px;color:var(--mute)}
+input[type=range]{flex:1;width:100%;accent-color:var(--accent);height:28px;margin:0}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0}
+p{margin:0}.mute{color:var(--mute)}
+#find{padding:7px 9px;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px}
+#tree{display:grid;gap:2px}
+#tree .g{display:flex;align-items:center;gap:8px}
+#tree summary{cursor:pointer;padding:5px 0;font-weight:600;flex:1}
+#tree details{flex:1}
+#tree .g>input{align-self:start;margin-top:8px}
+.pt{display:flex;width:100%;justify-content:space-between;gap:8px;border:0;text-align:left;padding:5px 0;min-height:30px;border-radius:0}
+.pt span:last-child{color:var(--mute)}
+#lcd{width:100%;aspect-ratio:2;image-rendering:pixelated;background:#050607;border:6px solid #0b0b0c;border-radius:6px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.keys button{padding:4px;min-height:42px}
+#stop{grid-column:1/-1;background:#c3241a;border-color:#8f150d;color:#fff;font-weight:700;min-height:44px}
+#say{min-height:3em}
+#info{position:absolute;right:12px;bottom:12px;width:min(320px,calc(100% - 24px));padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+#info[hidden]{display:none}#info h2{font-size:15px;margin:0 30px 2px 0;overflow-wrap:anywhere}
+#info .x{position:absolute;top:6px;right:6px;border:0;font-size:18px;line-height:1;padding:4px 9px}
+#cap{position:absolute;left:50%;bottom:16px;translate:-50% 0;width:min(620px,calc(100% - 24px));padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);font-size:16px}
+#cap[hidden]{display:none}#cap b{display:block;font-size:18px}
+#steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}#steps button{width:100%;text-align:left}
+.tag{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;padding:0;background:none;touch-action:none;cursor:grab;color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+.tag span{position:absolute;left:50%;top:50%;translate:-50% -50%;background:#141210;border:1px solid #ffffff90;border-radius:12px;padding:1px 8px;white-space:nowrap}
+.tag.cold span{background:#0d4f80}.tag[hidden]{display:none}.tag:active{cursor:grabbing}.tag:hover{border:0}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;text-align:center;padding:16px}
+#hint{position:absolute;right:12px;top:12px;color:var(--mute);font-size:13px;pointer-events:none}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:1fr minmax(0,44dvh)}#side{order:2;border-right:0;border-top:1px solid var(--line)}#hint{display:none}#head{padding:10px 12px;grid-template-columns:auto 1fr;align-items:center}#head p{display:none}h1{font-size:16px}.pick button{padding:4px;font-size:13px}.pane{padding:12px}button,select{min-height:42px}#find{font-size:16px}
+#cap{bottom:8px;padding:8px 12px;font-size:14px}#cap b{font-size:15px}#info{bottom:8px;right:12px}#lcd{width:auto;height:118px;align-self:center}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
+</head>
+<body>
+<aside id="side">
+ <div id="head"><div><h1>Heat Control</h1><p class="mute">Two-zone heater pad controller, Rev A</p></div>
+  <div class="pick" role="group" aria-label="Mode"><button data-m="look">3D model</button><button data-m="try">Interactive</button><button data-m="demo">Demo</button></div></div>
+ <div class="pane" id="look">
+  <div class="seg" role="group" aria-label="Camera views"><button data-v="-.55,-1,.6">Iso</button><button data-v="0,-1,.02">Front</button><button data-v="1,-.25,.25">Right</button><button data-v=".25,1,.5">Back</button><button data-v="0,-.02,1">Top</button></div>
+  <div class="seg"><button id="cover" aria-pressed="false">Cover off</button><button id="xray" aria-pressed="false">See-through box</button><button id="padb" aria-pressed="false">Heater pad</button></div>
+  <div class="row"><label for="ex">Explode</label><input id="ex" type="range" min="0" max="1" step="0.01" value="0"></div>
+  <div class="row"><label for="sec">Section</label><input id="sec" type="range" min="0" max="1" step="0.002" value="1"><select id="ax" aria-label="Section direction"><option value="1">Front to back</option><option value="0">Side to side</option><option value="2">Height</option></select></div>
+  <input id="find" type="search" placeholder="Find a part, such as K1 or fan" aria-label="Find a part">
+  <div id="tree"></div>
+  <button id="all">Show all parts</button>
+ </div>
+ <div class="pane" id="try" hidden>
+  <canvas id="lcd" width="128" height="64" role="img" aria-label="Controller screen"></canvas>
+  <div class="keys"><button id="kl">Left</button><button id="kp">Press</button><button id="kh">Hold</button><button id="kr">Right</button><button id="stop" aria-pressed="false">STOP</button></div>
+  <p id="say" aria-live="polite"></p>
+  <div class="row"><span>Speed</span><div class="seg" id="spd"><button data-s="1">1x</button><button data-s="10">10x</button><button data-s="30">30x</button></div></div>
+  <div class="row"><label for="cg">Cold spot</label><input id="cg" type="range" min="0" max="2" step="0.1" value="0"><output id="cgo">Off</output></div>
+  <div class="row"><label for="ck">Type</label><select id="ck"><option value="mass">Extra metal, warms up</option><option value="loss">Steady heat loss</option></select></div>
+  <div class="row"><label for="mat">Plate</label><select id="mat"><option value="al">Aluminum</option><option value="cu">Copper</option><option value="br">Brass</option></select><select id="th" aria-label="Plate thickness"><option value="3.175">1/8 in</option><option value="6.35" selected>1/4 in</option><option value="12.7">1/2 in</option></select></div>
+  <div class="seg"><button id="cm" aria-pressed="false">Show small differences</button><button id="room">Cool to room</button><button id="run">Fake a runaway</button><button id="rev" aria-pressed="false">Swap line and neutral</button><button class="snd" aria-pressed="false">Beeper sound</button><button id="xr2" aria-pressed="false">See-through box</button></div>
+  <p class="mute">The plate is 12 x 8 in, with estimated heat loss to air. Use it to compare probe positions, not to predict your times.</p>
+ </div>
+ <div class="pane" id="demo" hidden>
+  <div class="seg"><button id="prev">Back</button><button id="play" aria-pressed="true">Pause</button><button id="next">Next</button><button class="snd" aria-pressed="false">Beeper sound</button></div>
+  <ol id="steps"></ol>
+ </div>
+</aside>
+<main id="view"><div id="hint">Drag to orbit, right-drag to pan, scroll to zoom</div>
+ <div id="info" hidden aria-live="polite"><button class="x" aria-label="Close">×</button><h2></h2><p id="ia" class="mute"></p><p id="is"></p><div class="seg" style="margin-top:8px"><button id="hide">Hide</button><button id="iso">Show only this group</button></div></div>
+ <div id="cap" hidden aria-live="polite"><b></b><span></span></div>
+</main>
+<div id="load" role="status">Loading the model</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+import * as sim from './sim.js';
+
+const REPO='NoobyNull/heat-control-viewer';
+const $=s=>document.querySelector(s),V3=(...a)=>new THREE.Vector3(...a),mm=(a,b,c)=>Math.max(b,Math.min(c,a));
+const fail=e=>{$('#load').textContent='The model did not load ('+e.message+'). Check your connection and reload the page.';console.error(e)};
+const text=async r=>{if(!r.ok)throw Error(r.url.split('/').pop()+' '+r.status);return r};
+const gunzip=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+// The newest commit on GitHub holds the model. If it can't be reached, the copy published with this page is used.
+async function load(){
+  if(!/^(localhost|127\.)/.test(location.hostname))try{
+    const sha=(await (await text(await fetch(`https://api.github.com/repos/${REPO}/commits/main`))).json()).sha,B=`https://cdn.jsdelivr.net/gh/${REPO}@${sha}/`;
+    const [s,m]=await Promise.all([fetch(B+'scene.json').then(text).then(r=>r.json()),fetch(B+'model.dat').then(text).then(r=>r.arrayBuffer())]);
+    return {scene:s,bytes:await gunzip(m),art:B+'board.jpg',src:sha}
+  }catch(e){console.info('GitHub copy not available, using the published copy:',e.message)}
+  const [s,m]=await Promise.all([fetch('scene.json').then(text).then(r=>r.json()),fetch('model.txt').then(text).then(r=>r.text())]);
+  return {scene:s,bytes:await gunzip(Uint8Array.from(atob(m),c=>c.charCodeAt(0))),art:'board.jpg',src:'local'}
+}
+function decode(S,bytes){  // byte planes -> uint16 stream -> per-mesh deltas, as in seamer2-viewer
+  const n=bytes.length/2,raw=new Uint16Array(n);for(let i=0;i<n;i++)raw[i]=bytes[i]|bytes[i+n]<<8;
+  let o=0;const pos=S.protos.map(p=>{const a=raw.subarray(o,o+p.v*3);o+=p.v*3;return a});
+  return S.protos.map((p,k)=>{const a=pos[k],P=new Float32Array(p.v*3);
+    for(let c=0;c<3;c++){let q=0;for(let i=0;i<p.v;i++){q=(q+a[c*p.v+i])&65535;P[i*3+c]=p.lo[c]+q/65535*p.sc[c]}}
+    const I=new Uint32Array(p.f*3);let q=0;for(let i=0;i<I.length;i++){q=(q+raw[o++])&65535;I[i]=q}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(new THREE.BufferAttribute(I,1));
+    const c=toCreasedNormals(g,Math.PI/6);g.dispose();c.computeBoundingSphere();return c})}
+
+const {scene:S,bytes,art,src}=await load().catch(e=>{fail(e);throw e});
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){fail(Error('this browser has no 3D graphics'));throw e}
+const view=$('#view'),el=renderer.domElement;view.prepend(el);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.localClippingEnabled=true;
+const world=new THREE.Scene();world.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer),.04).texture;
+const camera=new THREE.PerspectiveCamera(32,1,5,9000);camera.up.set(0,0,1);
+const controls=new OrbitControls(camera,el);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.98;
+let dirty=true;controls.addEventListener('change',()=>dirty=true);
+const clip=new THREE.Plane(V3(0,-1,0),1e4),std=o=>new THREE.MeshStandardMaterial({metalness:.25,roughness:.55,envMapIntensity:.82,side:THREE.DoubleSide,clippingPlanes:[clip],...o});
+const mat=std(),clear=std({transparent:true,opacity:.2,depthWrite:false}),geos=decode(S,bytes),G=S.geo;
+
+// Parts with a role (cover, knob, lamps, fans) are their own mesh. Everything else is instanced.
+const groups=S.protos.map(()=>[]),keyed={},special=[];
+S.bodies.forEach(b=>{const m=b.m;b.M=new THREE.Matrix4().set(m[0],m[1],m[2],m[9],m[3],m[4],m[5],m[10],m[6],m[7],m[8],m[11],0,0,0,1);b.a=S.parts[b.q].a;b.on=true;
+  if(/^Cover screw/.test(S.parts[b.q].n))b.k='lid';b.col=new THREE.Color().setRGB(...b.c,THREE.SRGBColorSpace);
+  if(b.k&&b.k!='pcb'&&b.k!='duct'){b.mesh=new THREE.Mesh(geos[b.p],std({color:b.col}));b.mesh.matrixAutoUpdate=false;b.mesh.userData.one=b;world.add(b.mesh);special.push(b);(keyed[b.k]??=[]).push(b)}
+  else{b.i=groups[b.p].length;groups[b.p].push(b)}});
+const meshes=geos.map((g,p)=>{if(!groups[p].length)return null;const im=new THREE.InstancedMesh(g,S.protos[p].t?clear:mat,groups[p].length);im.frustumCulled=false;im.userData.b=groups[p];groups[p].forEach(b=>{im.setColorAt(b.i,b.col);b.im=im});world.add(im);return im}).filter(Boolean);
+const shellMat=[...keyed.shell,...keyed.lid].map(b=>b.mesh.material);
+// board artwork
+const [X0,Y0,ZB]=G.board,tx=new THREE.TextureLoader().load(art,()=>dirty=true);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
+const bg=new THREE.PlaneGeometry(195,124);bg.rotateZ(Math.PI);const brd=new THREE.Mesh(bg,std({map:tx,polygonOffset:true,polygonOffsetFactor:-1}));brd.matrixAutoUpdate=false;world.add(brd);
+const brdM=new THREE.Matrix4().makeTranslation(X0-97.5,Y0+62,ZB+.03);
+// live display
+const lcd=$('#lcd'),lt=new THREE.CanvasTexture(lcd);lt.colorSpace=THREE.SRGBColorSpace;lt.magFilter=THREE.NearestFilter;lt.generateMipmaps=false;lt.minFilter=THREE.LinearFilter;
+const scrn=new THREE.Mesh(new THREE.PlaneGeometry(55,27.5),new THREE.MeshBasicMaterial({map:lt,toneMapped:false,clippingPlanes:[clip]}));scrn.geometry.rotateX(Math.PI/2);scrn.matrixAutoUpdate=false;world.add(scrn);
+const scrM=new THREE.Matrix4().makeTranslation(G.oled[0],-1.15,G.oled[1]);
+
+// heater pad, plate, cold spot and zone 1 probes
+const PX=420,PY=-10,PW=304.8,PH=203.2,pad=new THREE.Group(),box=(x,y,z,c,o)=>new THREE.Mesh(new THREE.BoxGeometry(x,y,z),std({color:c,clippingPlanes:[],...o}));world.add(pad);
+const padB=box(PW,PH,2.5,0xb8391b,{roughness:.8,metalness:0});padB.position.set(PX+PW/2,PY+PH/2,1.25);const plate=box(PW,PH,1,0xb9bdc2,{metalness:.7,roughness:.35});pad.add(padB,plate);
+const hc=document.createElement('canvas');hc.width=sim.NX;hc.height=sim.NY;const hx=hc.getContext('2d'),im=hx.createImageData(sim.NX,sim.NY),ht=new THREE.CanvasTexture(hc);ht.colorSpace=THREE.SRGBColorSpace;ht.generateMipmaps=false;ht.minFilter=ht.magFilter=THREE.LinearFilter;
+const heat=new THREE.Mesh(new THREE.PlaneGeometry(PW-6,PH-6),new THREE.MeshBasicMaterial({map:ht,toneMapped:false}));pad.add(heat);
+const lump=new THREE.Mesh(new THREE.CylinderGeometry(25.4,25.4,1,48).rotateX(Math.PI/2).translate(0,0,.5),std({metalness:.1,clippingPlanes:[]})),ring=new THREE.Mesh(new THREE.RingGeometry(23.6,25.4,48),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));pad.add(lump,ring);
+const tubeM=c=>std({color:c,roughness:.6,metalness:0,clippingPlanes:[]}),tube=(pts,r,m)=>new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'centripetal'),48,r,8),m);
+const ox=G.outlet[0]-19.4+2,oz=G.outlet[1],plug=box(26,24,22,0x1b1b1c,{metalness:0});plug.position.set(ox,-20,oz);pad.add(plug,tube([V3(ox,-30,oz),V3(ox+6,-62,oz-18),V3(ox+45,-88,5),V3(300,-95,4),V3(PX-25,-70,4),V3(PX+38,-40,4),V3(PX+40,PY+4,2)],3.6,tubeM(0x1b1b1c)));
+const J=[[110,82],[110,55],[140,82],[140,55]],pm=tubeM(0x7a4a22),leads=J.map(()=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),pm);m.frustumCulled=false;pad.add(m);return m}),tips=J.map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(3.4,20,14),std({color:0xe6e8ea,metalness:.9,roughness:.25,clippingPlanes:[]}));pad.add(m);return m});
+const zt=()=>2.5+sim.D.th,xy=(u,v)=>[PX+u*PW,PY+(1-v)*PH],lumpH=()=>sim.D.w*453.6/2.7e-3/(Math.PI*25.4*25.4);
+function layPad(){const D=sim.D,z=zt();plate.scale.z=D.th;plate.position.set(PX+PW/2,PY+PH/2,2.5+D.th/2);plate.material.color.set({al:0xb9bdc2,cu:0xc07a4e,br:0xcaa95a}[D.mat]);heat.position.set(PX+PW/2,PY+PH/2,z+.3);
+  const [cx,cy]=xy(D.cx,D.cy);lump.position.set(cx,cy,z+.4);ring.position.set(cx,cy,z+.8);lump.visible=D.kind=='mass'&&D.w>0;lump.scale.z=Math.max(1,lumpH());ring.visible=D.kind=='loss'&&D.w>0;
+  const n=sim.S.n;leads.forEach((m,i)=>{const [x,y]=xy(...D.pr[i]),[jy,jz]=J[i],W=S.hi[0];tips[i].position.set(x,y,z+2.6);m.visible=tips[i].visible=i<n;m.geometry.dispose();m.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(W+22,jy,jz),V3(W+44,jy,jz*.92),V3(W+80,jy+(y-jy)*.2,z+34),V3(x-Math.min(60,(x-W-80)*.5),y,z+26),V3(x-12,y,z+9),V3(x,y,z+3)],false,'centripetal'),40,1.7,7)});dirty=true}
+const RAMP=[[27,19,64],[91,26,120],[179,49,91],[236,106,51],[251,181,60],[252,243,176]];let diff=false,l0=20,sp=80;
+const ramp=t=>{const u=mm((t-l0)/sp,0,.999)*5,j=u|0,f=u-j;return RAMP[j].map((c,k)=>c*(1-f)+RAMP[j+1][k]*f)};
+function paintHeat(){const T=sim.st.Z[0].T;let a=1e9,b=-1e9;for(const t of T){a=Math.min(a,t);b=Math.max(b,t)}sp=diff?Math.max(b-a,4):80;l0=diff?(a+b)/2-sp/2:20;T.forEach((t,i)=>{im.data.set(ramp(t),i*4);im.data[i*4+3]=255});hx.putImageData(im,0,0);ht.needsUpdate=true;
+  if(lump.visible)lump.material.color.setRGB(...ramp(sim.st.Z[0].tc).map(c=>c/255),THREE.SRGBColorSpace)}
+// room air through the channel, right to left
+const AN=260,af=new Float32Array(AN*3),ac=new Float32Array(AN*3),ag=new THREE.BufferGeometry(),[dx0,dx1,dy0,dy1,dz0,dz1]=G.duct,as=Array.from({length:AN},(_,i)=>[Math.random(),.12+.76*Math.random(),.1+.8*Math.random(),.8+.4*Math.random()]);
+ag.setAttribute('position',new THREE.BufferAttribute(af,3));ag.setAttribute('color',new THREE.BufferAttribute(ac,3));const air=new THREE.Points(ag,new THREE.PointsMaterial({size:4,vertexColors:true,transparent:true,opacity:.9}));air.frustumCulled=false;world.add(air);
+
+// where everything sits: explode, cover lift, moving parts
+const OFF=[[0,0,0],[0,0,0],[0,-190,0],[170,0,0],[0,210,40],[0,0,110],[0,0,230],[0,0,230],[0,0,230]].map(a=>V3(...a)),Zr=new THREE.Matrix4().makeScale(0,0,0),M=new THREE.Matrix4(),R=new THREE.Matrix4();
+let lid=0,lidTo=0,ex=0,spin=0,stopY=0,shown=true;
+function place(){const move=b=>{M.copy(b.M);const o=OFF[b.a];M.elements[12]+=o.x*ex;M.elements[13]+=o.y*ex;M.elements[14]+=o.z*ex;return M};
+  S.bodies.forEach(b=>{if(b.im)b.im.setMatrixAt(b.i,b.on?move(b):Zr)});meshes.forEach(m=>m.instanceMatrix.needsUpdate=true);
+  brd.visible=S.bodies.find(b=>b.k=='pcb').on;brd.matrix.copy(brdM);brd.matrix.elements[14]+=OFF[7].z*ex;scrn.matrix.copy(scrM);scrn.matrix.elements[13]+=OFF[2].y*ex;scrn.visible=keyed.glass[0].on;
+  pad.visible=padOn&&ex<.02;movers(move);mark();dirty=true}
+const own=b=>{M.copy(b.M);const o=OFF[b.a];M.elements[12]+=o.x*ex;M.elements[13]+=o.y*ex;M.elements[14]+=o.z*ex;return M};
+const about=(b,m,x,y,z)=>{const e=own(b).clone();b.mesh.matrix.copy(e).multiply(R.makeTranslation(x,y,z)).multiply(m).multiply(R.makeTranslation(-x,-y,-z))};
+function movers(){for(const b of special){b.mesh.visible=b.on&&!(b.k=='lid'&&lid>.985);b.mesh.matrix.copy(own(b));
+    if(b.k=='lid')b.mesh.matrix.elements[14]+=lid*330+ex*330;if(b.k=='stop')b.mesh.matrix.elements[13]+=stopY;
+    if(b.k=='knob')about(b,new THREE.Matrix4().makeRotationY(sim.st.ang/57.3),G.knob[0],0,G.knob[1]);
+    if(b.k[0]=='r'&&b.k.startsWith('rot')){const [x,y,z]=G.fans[b.k[3]-1];about(b,new THREE.Matrix4().makeRotationX(spin),x,y,z)}
+    b.mesh.matrixWorldNeedsUpdate=true}brd.matrixWorldNeedsUpdate=scrn.matrixWorldNeedsUpdate=true}
+function xray(on){shellMat.forEach(m=>Object.assign(m,{transparent:on,opacity:on?.16:1,depthWrite:!on,needsUpdate:true}));['#xray','#xr2'].forEach(q=>$(q).setAttribute('aria-pressed',on));isX=on;dirty=true}let isX=false,padOn=false;
+function cover(on){lidTo=on?1:0;$('#cover').setAttribute('aria-pressed',on)}
+
+// camera
+const FLY=matchMedia('(prefers-reduced-motion:reduce)').matches?0:900;let tw=null;
+function look(t,d,r,now){const k=r/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect),p1=t.clone().addScaledVector(d.clone().normalize(),k);if(now||!FLY){camera.position.copy(p1);controls.target.copy(t);controls.update();tw=null}else tw={p0:camera.position.clone(),t0:controls.target.clone(),p1,t1:t,s:performance.now()};dirty=true}
+const C0=V3(160,150,74);
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>look(padOn?V3(370,100,50):C0,V3(...b.dataset.v.split(',').map(Number)),(padOn?390:215)*(1+ex*.95)));
+$('#cover').onclick=()=>cover(!lidTo);$('#xray').onclick=$('#xr2').onclick=()=>xray(!isX);
+$('#padb').onclick=()=>{padOn=!padOn;$('#padb').setAttribute('aria-pressed',padOn);place();look(padOn?V3(370,100,50):C0,camera.position.clone().sub(controls.target),padOn?390:215)};
+$('#ex').oninput=e=>{ex=+e.target.value;place()};$('#ex').onchange=()=>{look(C0.clone().add(V3(0,0,ex*150)),camera.position.clone().sub(controls.target),215*(1+ex*1.05))};
+function section(){const a=+$('#ax').value,t=+$('#sec').value,n=[0,0,0];n[a]=-1;clip.normal.fromArray(n);clip.constant=t>=1?1e4:S.lo[a]-20+(S.hi[a]-S.lo[a]+24)*t;dirty=true}$('#sec').oninput=section;$('#ax').onchange=section;
+
+// parts list and card
+const hid=new Set(),boxes=[];let sel=-1;
+const vis=()=>{S.bodies.forEach(b=>b.on=!hid.has(b.q)&&boxes[b.a].checked);const n=hid.size;$('#all').textContent=n?`Show all parts (${n} hidden)`:'Show all parts';place()};
+const by=S.asms.map(()=>new Map());S.parts.forEach((p,i)=>{const m=by[p.a];m.has(p.n)?m.get(p.n).push(i):m.set(p.n,[i])});
+S.asms.forEach((n,a)=>{const c=boxes[a]=Object.assign(document.createElement('input'),{type:'checkbox',checked:true});if(!a)return;c.setAttribute('aria-label','Show '+n);c.onchange=vis;
+  const g=document.createElement('div'),d=document.createElement('details'),s=document.createElement('summary');g.className='g';s.textContent=n;d.append(s);
+  [...by[a]].sort((x,y)=>x[0].localeCompare(y[0],'en',{numeric:true})).forEach(([k,l])=>{const b=document.createElement('button');b.className='pt';for(const t of[k,l.length>1?'x'+l.length:''])b.append(Object.assign(document.createElement('span'),{textContent:t}));b.onclick=()=>find(l);d.append(b)});g.append(c,d);$('#tree').append(g)});
+$('#find').oninput=e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#tree .g').forEach(g=>{let n=0;g.querySelectorAll('.pt').forEach(p=>{const ok=!q||p.textContent.toLowerCase().includes(q);p.hidden=!ok;p.style.display=ok?'':'none';n+=ok});g.style.display=n?'':'none';g.querySelector('details').open=!!q&&n>0})};
+$('#all').onclick=()=>{hid.clear();boxes.forEach(c=>c.checked=true);vis()};
+const hl=new THREE.Group(),hm=new THREE.MeshBasicMaterial({color:0xff7a33,transparent:true,opacity:.5,depthTest:false,depthWrite:false,side:THREE.DoubleSide});world.add(hl);let selL=[];
+const mxOf=(b,m)=>b.mesh?m.copy(b.mesh.matrix):m.copy(own(b));
+function mark(){hl.children.forEach(m=>{mxOf(m.userData.b,m.matrix);m.visible=m.userData.b.on;m.matrixWorldNeedsUpdate=true})}
+function select(l){hl.clear();selL=l;$('#info').hidden=!l.length;if(l.length){S.bodies.filter(b=>l.includes(b.q)).forEach(b=>{const m=new THREE.Mesh(geos[b.p],hm);m.matrixAutoUpdate=false;m.frustumCulled=false;m.renderOrder=5;m.userData.b=b;hl.add(m)});const p=S.parts[l[0]];$('#info h2').textContent=p.n+(l.length>1?' x'+l.length:'');$('#ia').textContent=S.asms[p.a];$('#is').textContent=p.s||'';mark()}dirty=true}
+function find(l){l.forEach(q=>{hid.delete(q);boxes[S.parts[q].a].checked=true});const p=S.parts[l[0]];if(p.a!=2&&p.a!=3&&p.a!=1){cover(true)}if(+$('#sec').value<1){$('#sec').value=1;section()}vis();select(l);const bx=new THREE.Box3(),o=new THREE.Box3(),s=new THREE.Sphere();S.bodies.filter(b=>l.includes(b.q)).forEach(b=>bx.union(s.copy(geos[b.p].boundingSphere).applyMatrix4(mxOf(b,M)).getBoundingBox(o)));
+  const d=camera.position.clone().sub(controls.target);if(p.a>3)d.z=Math.max(d.z,Math.hypot(d.x,d.y)*1.3);look(bx.getCenter(V3()),d,Math.max(42,bx.getSize(V3()).length()/2*1.4))}
+$('#info .x').onclick=()=>select([]);$('#hide').onclick=()=>{selL.forEach(q=>hid.add(q));select([]);vis()};$('#iso').onclick=()=>{const a=S.parts[selL[0]].a;boxes.forEach((c,i)=>c.checked=i==a);vis()};
+
+// pointer: the 3D knob and STOP work in interactive mode, other clicks pick a part
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let mode='',dn=null;
+const aim=e=>{const r=el.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(ptr,camera)};
+const hitAt=e=>{aim(e);return ray.intersectObjects([...meshes,...special.map(b=>b.mesh)],false).filter(h=>{const b=h.object.userData.one||h.object.userData.b[h.instanceId];return b.on&&clip.distanceToPoint(h.point)>=0&&h.object.visible&&!(isX&&(b.k=='lid'||b.k=='shell'))&&h.object.material!==clear}).map(h=>h.object.userData.one||h.object.userData.b[h.instanceId])[0]};
+view.addEventListener('pointerdown',e=>{if(e.target!==el)return;tw=null;$('#hint').hidden=true;const b=mode=='try'?hitAt(e):null;dn={x:e.clientX,y:e.clientY,x0:e.clientX,k:b?.k};
+  if(b?.k=='knob'){controls.enabled=false;e.stopPropagation();el.setPointerCapture(e.pointerId);dn.t=setTimeout(()=>{if(dn&&!dn.mv){dn.k='';act(sim.hold)}},700)}else if(b?.k=='stop'){e.stopPropagation()}},true);
+view.addEventListener('pointermove',e=>{if(dn?.k=='knob'){const d=e.clientX-dn.x0;if(Math.abs(d)>4)clearTimeout(dn.t);if(Math.abs(d)>=16){dn.mv=1;clearTimeout(dn.t);act(()=>sim.turn(Math.sign(d)));dn.x0=e.clientX}}else if(!dn&&mode=='try'&&e.pointerType=='mouse'&&e.target===el){const k=hitAt(e)?.k;el.style.cursor=k=='knob'?'ew-resize':k=='stop'?'pointer':''}});
+addEventListener('pointerup',e=>{if(!dn)return;clearTimeout(dn.t);const still=Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<5;controls.enabled=true;if(dn.k=='knob'&&!dn.mv)act(sim.press);else if(dn.k=='stop'&&still)act(sim.hit);else if(still&&mode=='look'){const b=hitAt(e);select(b?[b.q]:[])}dn=null});addEventListener('pointercancel',()=>{clearTimeout(dn?.t);dn=null;controls.enabled=true});
+view.addEventListener('wheel',e=>{if(mode=='try'&&e.target===el&&hitAt(e)?.k=='knob'){e.preventDefault();e.stopPropagation();act(()=>sim.turn(Math.sign(e.deltaY)))}else tw=null},{capture:true,passive:false});
+function act(f){f();movers();dirty=true}
+
+// probe and cold spot handles
+const AB='ABCD',hs=[0,1,2,3,4].map(i=>{const b=document.createElement('button');b.className='tag'+(i==4?' cold':'');b.append(document.createElement('span'));view.append(b);const D=sim.D;
+  const set=(u,v)=>{u=mm(u,.03,.97);v=mm(v,.04,.96);if(i<4){D.pr[i]=[u,v];sim.probe(sim.st.Z[0])}else{D.cx=u;D.cy=v;sim.setCs()}layPad()};let g=null;
+  const plane=()=>new THREE.Plane(V3(0,0,1),-zt()),at=e=>{aim(e);return ray.ray.intersectPlane(plane(),V3())};
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);const p=at(e),[x,y]=xy(...(i<4?D.pr[i]:[D.cx,D.cy]));if(p)g=[x-p.x,y-p.y]};b.onpointermove=e=>{if(!g)return;const p=at(e);if(p)set((p.x+g[0]-PX)/PW,1-(p.y+g[1]-PY)/PH)};b.onpointerup=b.onpointercancel=()=>g=null;
+  b.onkeydown=e=>{const v={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.03],ArrowDown:[0,.03]}[e.key];if(v){e.preventDefault();const p=i<4?D.pr[i]:[D.cx,D.cy];set(p[0]+v[0],p[1]+v[1])}};return b});
+function tags(){const z=sim.st.Z[0],P=sim.rd(z),show=mode!='look'&&pad.visible&&tagOn;hs.forEach((b,i)=>{const on=show&&(i<4?i<P.length:sim.D.w>0);b.hidden=!on;if(!on)return;const [x,y]=xy(...(i<4?sim.D.pr[i]:[sim.D.cx,sim.D.cy])),v=V3(x,y,zt()+(i<4?14:lump.visible?lumpH()+8:4)).project(camera);b.style.transform=`translate(${(v.x+1)/2*el.clientWidth}px,${(1-v.y)/2*el.clientHeight}px)`;
+  const t=i<4?AB[i]+' '+P[i].toFixed(1)+'°':'Cold spot '+(lump.visible?z.tc:sim.at(z.T,[sim.D.cx,sim.D.cy])).toFixed(1)+'°';if(b.firstChild.textContent!=t){b.firstChild.textContent=t;b.setAttribute('aria-label',(i<4?'Probe '+t:t)+'. Arrow keys move it')}})}let tagOn=true;
+
+// interactive controls
+let speed=30,beepAt=0;const pressed=(q,v)=>$(q).setAttribute('aria-pressed',v);
+$('#kl').onclick=()=>act(()=>sim.turn(-1));$('#kr').onclick=()=>act(()=>sim.turn(1));$('#kp').onclick=()=>act(sim.press);$('#kh').onclick=()=>act(sim.hold);$('#stop').onclick=()=>act(sim.hit);
+const setSpd=s=>{speed=s;document.querySelectorAll('#spd button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s==s))};document.querySelectorAll('#spd button').forEach(b=>b.onclick=()=>setSpd(+b.dataset.s));
+const cold=()=>{const D=sim.D,m=D.kind=='mass';D.w=+$('#cg').value;sim.setCs();$('#cgo').textContent=!D.w?'Off':m?D.w.toFixed(1)+' lb':D.w+' W';layPad()};$('#cg').oninput=cold;
+$('#ck').onchange=e=>{const g=$('#cg'),on=+g.value>0,m=e.target.value=='mass';sim.D.kind=e.target.value;g.max=m?2:60;g.step=m?.1:1;g.value=on?(m?.5:10):0;sim.st.Z[0].tc=sim.at(sim.st.Z[0].T,[sim.D.cx,sim.D.cy]);cold()};
+$('#mat').onchange=e=>{sim.D.mat=e.target.value;layPad()};$('#th').onchange=e=>{sim.D.th=+e.target.value;layPad()};
+$('#cm').onclick=()=>{diff=!diff;pressed('#cm',diff)};const room=()=>sim.live().forEach(z=>{z.T.fill(23);z.tc=23;z.heat=0;z.I=0;sim.probe(z)});$('#room').onclick=room;
+const runaway=()=>{const s=sim.st;if(s.stop)return;s.scr='run';if(!sim.hot()){sim.live().forEach(z=>z.st='READY');sim.press()}s.stuck=!s.rev};$('#run').onclick=()=>act(runaway);
+$('#rev').onclick=()=>{const s=sim.st;s.rev=!s.rev;pressed('#rev',s.rev);if(s.rev&&!s.stop){s.scr='run';s.stuck=false;sim.swap()}};
+let ac2=null,sound=false;document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{sound=!sound;ac2??=new AudioContext();document.querySelectorAll('.snd').forEach(x=>x.setAttribute('aria-pressed',sound));if(sound)chirp(1)});
+function chirp(n){if(!sound||!ac2)return;for(let i=0;i<n;i++){const o=ac2.createOscillator(),g=ac2.createGain(),t=ac2.currentTime+i*.32;o.type='square';o.frequency.value=2700;g.gain.value=.05;o.connect(g).connect(ac2.destination);o.start(t);o.stop(t+.16)}}
+function say(){const s=sim.st,z=s.Z[0],now=performance.now(),e=/HEAT|SOAK/.test(z.st)&&z.ez<1&&sim.gap(z)>sim.C(z,'gap')*.8;
+  return s.stop?'Power to both outlets is cut. Click STOP again to release it, then press the knob to reset.':s.rev?'Line and neutral are swapped at the supply, so it will not heat.':s.stuck?'Output stuck on. Hit STOP, or watch it trip at '+sim.C(z,'max').toFixed(0)+'°C.':beepAt>now?'Beep. It has cooled to its set temperature.':s.scr=='top'&&s.sel==5?'Autotune is not simulated here.':s.scr!='run'?(s.ed?'Turn to change the value, press to save.':'Turn to scroll, press to select, hold to exit.'):sim.S.z2&&sim.over()?'Both pads together exceed the outlet limit, so the real controller would take turns.':z.st=='FAULT'?(z.why=='UNBALANCED'?'The coldest probe did not catch up in 15 minutes. Press to reset.':'Heater off. Press the knob to reset.'):e?'Probes are '+sim.gap(z).toFixed(1)+'°C apart, so power is eased until they even out.':z.st=='READY'?'Click the knob on the box to start. Drag it sideways to turn it, and drag the probes on the plate.':z.st=='HEAT'?'Heating to 90°C. The coldest probe is in control.':z.st=='SOAK'?'Soaking. The minute counts only while every probe is at 90°C or above.':z.st=='COOLING'?'Heater off. It beeps when the plate has cooled to '+sim.C(z,'beep').toFixed(0)+'°C.':'Done. Press the knob to reset.'}
+
+// demonstration: every step sets its own state, so any of them can be opened directly
+const ff=(f,max=4000)=>{for(let t=0;t<max&&!f();t+=.5)sim.tick(.5)},Zz=()=>sim.st.Z[0];
+const start=(w=0)=>{sim.reset();sim.D.w=w;sim.setCs();sim.press()};
+const DEMO=[
+ ['One box, two zones','Each half of the split outlet feeds its own pad. The knob, display and STOP are on the front.',8,()=>{sim.reset()},0,[C0,V3(-.55,-1,.6),215]],
+ ['The pad and its probes','The pad plugs into the zone 1 outlet. Four type K thermocouples report the plate temperature.',8,()=>{sim.reset()},0,[V3(400,70,30),V3(-.25,-1,.9),370],{pad:1}],
+ ['Press the knob to start','The display shows the coldest probe large, with all four below it. The red lamp lights when the outlet has power.',10,()=>{sim.reset()},12,[V3(165,0,74),V3(-.12,-1,.12),120],{pad:1,at:[[1.5,sim.press]]}],
+ ['A cold spot soaks up heat','This half pound of extra metal starts cold. Watch it warm as heat moves through the plate.',16,()=>{start(.5)},22,[V3(PX+150,85,20),V3(-.15,-1,1.2),205],{pad:1}],
+ ['Power eases to even things out','When the probes drift apart, the controller lowers power and lets the cold corner catch up.',13,()=>{start(1.2);ff(()=>Zz().ez<.75)},10,[V3(330,60,50),V3(-.1,-1,.75),370],{pad:1}],
+ ['Inside the box','Mains parts sit on one side of the board and low voltage on the other.',11,()=>{start(0);ff(()=>sim.lo(Zz())>60)},4,[V3(158,160,45),V3(-.12,-.55,1),190],{lid:1}],
+ ['Two relays and a triac per zone','The relays break line and neutral. The triac meters the power in whole AC cycles, so the heat holds steady.',10,()=>{start(0);ff(()=>sim.lo(Zz())>60)},4,[V3(100,190,45),V3(-.3,-.5,1),105],{lid:1}],
+ ['Air stays in its own channel','Two fans pull room air past the heatsink fins and out the other side. It never reaches the electronics.',12,()=>{start(0);ff(()=>sim.lo(Zz())>70)},4,[V3(155,270,60),V3(.3,1,.75),185],{lid:1,air:1,xray:1}],
+ ['Hold at 93°C, soak one minute','The minute counts only while every probe is at 90°C or above. Then the heater shuts off until reset.',12,()=>{start(0);ff(()=>Zz().st=='SOAK')},7,[V3(330,60,50),V3(-.12,-1,.55),370],{pad:1}],
+ ['If an output sticks on','A runaway heats past the limit. STOP cuts the relays to both outlets, in this box and any linked to it.',12,()=>{start(0);ff(()=>sim.lo(Zz())>84);sim.st.stuck=true},5,[V3(170,0,74),V3(.1,-1,.15),130],{pad:1,at:[[5,()=>{if(!sim.st.stop)sim.hit()}]]}],
+ ['Beep when it is ready to handle','After the soak it cools with the heater off, and beeps at the temperature you set.',11,()=>{start(0);ff(()=>Zz().st=='COOLING');ff(()=>sim.hi(Zz())<46)},55,[V3(330,60,50),V3(-.2,-1,.6),370],{pad:1}]];
+let di=0,dt0=0,playing=false,fired=0;
+DEMO.forEach((d,i)=>{const l=document.createElement('li'),b=document.createElement('button');b.textContent=(i+1)+'. '+d[0];b.onclick=()=>demo(i);l.append(b);$('#steps').append(l)});
+function demo(i){di=(i+DEMO.length)%DEMO.length;const d=DEMO[di],o=d[6]||{};d[3]();lastSt=Zz().st;dt0=0;fired=0;speed=d[4];ex=0;padOn=!!o.pad;tagOn=true;cover(!!o.lid);xray(!!o.xray);layPad();look(...d[5]);$('#cap b').textContent=d[0];$('#cap span').textContent=d[1];document.querySelectorAll('#steps button').forEach((b,k)=>{b.setAttribute('aria-pressed',k==di);if(k==di)b.scrollIntoView({block:'nearest'})});place()}
+const play=on=>{playing=on;$('#play').textContent=on?'Pause':'Play';pressed('#play',on)};$('#play').onclick=()=>play(!playing);$('#prev').onclick=()=>demo(di-1);$('#next').onclick=()=>demo(di+1);
+
+function setMode(m){if(m==mode)return;mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m));for(const k of['look','try','demo'])$('#'+k).hidden=k!=m;history.replaceState(null,'',m=='look'?location.pathname:'#'+(m=='try'?'interactive':'demo'));
+  select([]);hid.clear();boxes.forEach(c=>c.checked=true);$('#sec').value=1;section();ex=0;$('#ex').value=0;el.style.cursor='';$('#cap').hidden=m!='demo';vis();sim.reset();pressed('#rev',false);
+  $('#hint').hidden=false;$('#hint').textContent=m=='try'?'Click the knob or STOP, drag the probes, drag empty space to orbit':'Drag to orbit, right-drag to pan, scroll to zoom'+(m=='look'?', click a part for details':'');
+  if(m=='demo'){play(true);demo(0);return}
+  cover(false);xray(false);padOn=m=='try';pressed('#padb',padOn);if(m=='try'){setSpd(30);diff=false;pressed('#cm',false);$('#cg').value=0;$('#ck').value='mass';$('#cg').max=2;$('#cg').step=.1;$('#mat').value='al';$('#th').value='6.35';cold();look(camera.aspect<1?V3(345,30,40):V3(365,50,45),V3(-.18,-1,.72),camera.aspect<1?400:camera.aspect<1.3?350:315)}else look(C0,V3(-.55,-1,.6),215);layPad();place()}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+
+// loop
+let last=performance.now(),lastSt='READY',tp=0;
+const lit=(k,on,c)=>keyed[k].forEach(b=>{b.mesh.material.emissive.set(on?c:0);b.mesh.material.emissiveIntensity=on?1.6:0});
+function frame(n){requestAnimationFrame(frame);const real=Math.min(.1,(n-last)/1000);last=n;const run=mode=='try'||(mode=='demo'&&playing);
+  if(run){let d=real*speed;while(d>0){sim.tick(Math.min(d,.25));d-=.25}if(mode=='demo'){dt0+=real;const o=DEMO[di][6]||{};(o.at||[]).forEach(([t,f],i)=>{if(i>=fired&&dt0>=t){fired=i+1;f()}});if(dt0>DEMO[di][2])demo(di+1)}
+    const st=Zz().st;if(st=='DONE'&&lastSt=='COOLING'){beepAt=n+2500;chirp(3)}lastSt=st}
+  const act_=mode!='look',hotNow=act_&&sim.live().some(z=>/HEAT|SOAK/.test(z.st)||(z.st=='COOLING'&&z.heat>1)),fan=hotNow&&(run||mode!='demo');
+  if(tw){const u=Math.min(1,(n-tw.s)/FLY),e=u*u*(3-2*u);camera.position.lerpVectors(tw.p0,tw.p1,e);controls.target.lerpVectors(tw.t0,tw.t1,e);if(u>=1)tw=null;dirty=true}
+  if(Math.abs(lid-lidTo)>.001){lid=FLY?lid+mm(lidTo-lid,-real*1.3,real*1.3):lidTo;movers();mark();dirty=true}
+  const sy=sim.st.stop?5:0;if(stopY!=sy){stopY=sy;movers()}
+  if(fan&&(FLY||1)){spin+=real*23;movers()}air.visible=hotNow&&ex<.02&&(lid>.5||isX)&&mode!='look';
+  if(air.visible){as.forEach((a,i)=>{if(fan)a[0]=(a[0]+real*.45*a[3])%1;const x=dx1+55-a[0]*(dx1-dx0+110),w=mm((115-x)/70,0,1);af.set([x,dy0+a[1]*(dy1-dy0),dz0+a[2]*(dz1-dz0)],i*3);ac.set([.25+.75*w,.6-.25*w,1-.85*w],i*3)});ag.attributes.position.needsUpdate=ag.attributes.color.needsUpdate=true}
+  if(act_||n-tp>500){dirty=true;tp=n;sim.render(lcd,sim.screen());lt.needsUpdate=true;if(pad.visible)paintHeat();
+    [0,1].forEach(i=>{const z=sim.st.Z[i],used=!i||sim.S.z2;lit('red'+(i+1),act_&&used&&z.pw>0&&n%2000<z.pw*20,0xff2010);lit('grn'+(i+1),act_&&used&&!/HEAT|SOAK/.test(z.st),0x10e050)});
+    if(mode=='try'){const m=say();if($('#say').textContent!=m)$('#say').textContent=m;const s=sim.st.stop,t=s?'STOP is in. Click to release':'STOP';if($('#stop').textContent!=t){$('#stop').textContent=t;pressed('#stop',s)}}}
+  controls.update();if(dirty){dirty=false;renderer.render(world,camera);tags()}}
+const size=()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);dirty=true};new ResizeObserver(size).observe(view);size();
+look(C0,V3(-.55,-1,.6),215,true);setMode({'#interactive':'try','#demo':'demo'}[location.hash]||'look');addEventListener('hashchange',()=>setMode({'#interactive':'try','#demo':'demo'}[location.hash]||'look'));
+$('#load').remove();requestAnimationFrame(frame);
+window.__viewer={S,sim,camera,controls,setMode,demo,play,cover,xray,find,src,keyed,project:(x,y,z)=>{const v=V3(x,y,z).project(camera),r=el.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
+</script>
+</body>
+</html>
