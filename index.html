@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heat Control</title>
 <link rel="icon" href="data:,">
-<meta name="description" content="Interactive 3D model of a two-zone heater pad controller. Look inside the box, run the working front panel with movable thermocouples and a cold spot, watch a guided demonstration, or run four linked boxes on long heater strips.">
+<meta name="description" content="Interactive 3D model of a two-zone heater pad controller. Look inside the box, run the working front panel with movable thermocouples and a cold spot, watch a guided demonstration, or run up to four chained boxes on long heater strips.">
 <style>
 :root{--bg:#eef0f2;--panel:#fff;--ink:#1c2126;--mute:#56616b;--line:#d5dade;--accent:#b53a14;--on:#fff;--r:8px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#15181b;--panel:#1e2327;--ink:#e8ecef;--mute:#9aa6b1;--line:#3a434b;--accent:#ff8a5c;--on:#15181b}}
@@ -88,7 +88,8 @@ p{margin:0}.mute{color:var(--mute)}
   <button id="all">Show all parts</button>
  </div>
  <div class="pane" id="try" hidden>
-  <div class="pick two sys" role="group" aria-label="Setup"><button data-u="1">One box</button><button data-u="4">Four boxes</button></div>
+  <div class="pick two sys" role="group" aria-label="Setup"><button data-u="1">One box</button><button data-u="4">Chained units</button></div>
+  <div class="row cnt" hidden><span>Units</span><div class="seg"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div></div>
   <div id="try1" class="sub">
   <canvas id="lcd" width="128" height="64" role="img" aria-label="Controller screen"></canvas>
   <div class="keys"><button id="kl">Left</button><button id="kp">Press</button><button id="kh">Hold</button><button id="kr">Right</button><button id="stop" aria-pressed="false">STOP</button></div>
@@ -118,7 +119,8 @@ p{margin:0}.mute{color:var(--mute)}
   </div>
  </div>
  <div class="pane" id="demo" hidden>
-  <div class="pick two sys" role="group" aria-label="Setup"><button data-u="1">One box</button><button data-u="4">Four boxes</button></div>
+  <div class="pick two sys" role="group" aria-label="Setup"><button data-u="1">One box</button><button data-u="4">Chained units</button></div>
+  <div class="row cnt" hidden><span>Units</span><div class="seg"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div></div>
   <div class="seg"><button id="prev">Back</button><button id="play" aria-pressed="true">Pause</button><button id="next">Next</button><button class="snd" aria-pressed="false">Beeper sound</button></div>
   <ol id="steps"></ol>
  </div>
@@ -289,7 +291,7 @@ $('#rev').onclick=()=>{const s=sim.st;s.rev=!s.rev;pressed('#rev',s.rev);if(s.re
 let ac2=null,sound=false;document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{sound=!sound;ac2??=new AudioContext();document.querySelectorAll('.snd').forEach(x=>x.setAttribute('aria-pressed',sound));if(sound)chirp(1)});
 function chirp(n){if(!sound||!ac2)return;for(let i=0;i<n;i++){const o=ac2.createOscillator(),g=ac2.createGain(),t=ac2.currentTime+i*.32;o.type='square';o.frequency.value=2700;g.gain.value=.05;o.connect(g).connect(ac2.destination);o.start(t);o.stop(t+.16)}}
 function say(){const s=sim.st,z=s.Z[0],now=performance.now(),e=/HEAT|SOAK/.test(z.st)&&z.ez<1&&sim.gap(z)>sim.C(z,'gap')*.8;
-  return s.stop?'Power to both outlets is cut. Click STOP again to release it, then press the knob to reset.':s.rev?'Line and neutral are swapped at the supply, so it will not heat.':s.stuck?'Output stuck on. Hit STOP, or watch it trip at '+sim.C(z,'max').toFixed(0)+'°C.':beepAt>now?'Beep. It has cooled to its set temperature.':s.scr=='top'&&s.sel==5?'Press to auto-tune. It swings the heater around 15°C below the hold and measures the response.':s.scr!='run'?(s.ed?'Turn to change the value, press to save.':'Turn to scroll, press to select, hold to exit.'):sim.S.z2&&sim.over()?'Both pads together exceed the outlet limit, so the real controller would take turns.':z.st=='FAULT'?(z.why=='UNBALANCED'?'The coldest probe did not catch up in 15 minutes. Press to reset.':'Heater off. Press the knob to reset.'):e?'Probes are '+sim.gap(z).toFixed(1)+'°C apart, so power is eased until they even out.':z.st=='READY'?'Click the knob on the box to start. Drag it sideways to turn it, and drag the probes on the plate.':z.st=='TUNE'?'Auto-tuning: full on and off around '+(sim.C(z,'hold')-15).toFixed(0)+'°C, then it works out its own settings.':z.st=='HEAT'?'Heating to 90°C. The coldest probe is in control.':z.st=='SOAK'?'Soaking. The minute counts only while every probe is at 90°C or above.':z.st=='COOLING'?'Heater off. It beeps when the plate has cooled to '+sim.C(z,'beep').toFixed(0)+'°C.':'Done. Press the knob to reset.'}
+  return s.stop?'Power to both outlets is cut. Click STOP again to release it, then press the knob to reset.':s.rev?'Line and neutral are swapped at the supply, so it will not heat.':s.stuck?'Output stuck on. Hit STOP, or watch it trip at '+sim.C(z,'max').toFixed(0)+'°C.':beepAt>now?'Beep. It has cooled to its set temperature.':s.scr=='top'&&s.sel==5?'Press to auto-tune. It swings the heater around 15°C below the hold and measures the response.':z.why=='UNIT MISSING'?'The menu says '+sim.S.units+' units are chained, and only this one is here. It will not start until the count matches. Press to reset.':s.scr!='run'?(s.ed?'Turn to change the value, press to save.':'Turn to scroll, press to select, hold to exit.'):sim.S.z2&&sim.over()?'Both pads together exceed the outlet limit, so the real controller would take turns.':z.st=='FAULT'?(z.why=='UNBALANCED'?'The coldest probe did not catch up in 15 minutes. Press to reset.':'Heater off. Press the knob to reset.'):e?'Probes are '+sim.gap(z).toFixed(1)+'°C apart, so power is eased until they even out.':z.st=='READY'?'Click the knob on the box to start. Drag it sideways to turn it, and drag the probes on the plate.':z.st=='TUNE'?'Auto-tuning: full on and off around '+(sim.C(z,'hold')-15).toFixed(0)+'°C, then it works out its own settings.':z.st=='HEAT'?'Heating to 90°C. The coldest probe is in control.':z.st=='SOAK'?'Soaking. The minute counts only while every probe is at 90°C or above.':z.st=='COOLING'?'Heater off. It beeps when the plate has cooled to '+sim.C(z,'beep').toFixed(0)+'°C.':'Done. Press the knob to reset.'}
 
 // demonstration: every step sets its own state, so any of them can be opened directly
 const ff=(f,max=4000)=>{for(let t=0;t<max&&!f();t+=.5)sim.tick(.5)},Zz=()=>sim.st.Z[0];
@@ -308,28 +310,28 @@ const DEMO=[
  ['Beep when it is ready to handle','After the soak it cools with the heater off, and beeps at the temperature you set.',11,()=>{start(0);ff(()=>Zz().st=='COOLING');ff(()=>sim.hi(Zz())<46)},55,[V3(330,60,50),V3(-.2,-1,.6),370],{pad:1}]];
 let di=0,dt0=0,playing=false,fired=0;
 const Q=await make({S,geos,world,camera,wasm,view,std,ramp:t=>ramp(t)});
-const four=(o={})=>{Q.untune();Q.err(0);Q.s.past=null;Q.s.run=null;Object.assign(Q.s,{link:true,len:42,mm:6.35,mat:'al',spots:[],hold:93,trip:100},o);Q.cool();Q.layout()};
+let nU=4;const four=(o={})=>{Q.s.n=nU;Q.untune();Q.err(0);Q.s.past=null;Q.s.run=null;Object.assign(Q.s,{link:true,len:42,mm:6.35,mat:'al',spots:[],hold:93,trip:100},o);Q.cool();Q.layout()};
 const COLD=()=>[{x:.30,kind:'mass',size:.15},{x:.93,kind:'mass',size:.08}],until=(f,m=2400)=>{for(let t=0;t<m&&!f(Q.info());t+=2)Q.tick(10)},whole=()=>until(()=>!Q.busy());
-const all=(d=V3(-.8,-1,.62),r=1130)=>[V3(-120,-70,0),d,r];
-const DEMO4=[
- ['Four boxes, 14 ft of heat','Each box runs its own 2 x 42 in strip with four probes. One cable links them.',9,()=>{four()},0,all()],
- ['Any knob starts all four','Pressing one knob starts every box. The lowest-numbered box on the cable leads, with no setup.',10,()=>{four()},14,all(),{at:[[1.2,()=>Q.start()]]}],
- ['Cold spots without the link','Two spots of extra metal hold back units 2 and 4. On their own, units 1 and 3 finish more than ten minutes before unit 2.',13,()=>{four({link:false,spots:COLD()});Q.start()},85,all(),{view:'time'}],
- ['The link makes them wait','Same cold spots, now linked. The faster strips hold back so all four climb together. Dashed lines are the run before.',14,()=>{four({link:false,spots:COLD()});Q.start();whole();Q.cool();Q.s.link=true;Q.fresh();Q.wire();Q.start()},75,all(),{view:'time'}],
- ['They arrive together','The soak minute starts only when all 16 probes are at 90°C or above, so every strip gets the same soak.',11,()=>{four({spots:COLD()});Q.start();until(I=>I.every(b=>b.lo>86))},16,all()],
- ['Move a cold spot mid-run','The spot slides from unit 2 to unit 3. The group follows whichever strip is now the slowest.',15,()=>{four({spots:[{x:.30,kind:'mass',size:.12}]});Q.start();until(I=>I[0].t>100)},14,all(V3(-.45,-1,.8),1150),{each:t=>{const k=mm((t-3)/6,0,1);Q.moveSpot(0,.30+.36*k*k*(3-2*k))}}],
+const all=(d=V3(-.8,-1,.62),r=1)=>[()=>V3(-30*nU,-70,0),d,()=>r*(130+250*nU)],NUM=['','One','Two','Three','Four'],unit=x=>Math.min(nU,Math.floor(x*nU)+1),far=()=>nU==3?.76:.66;
+const demo4=()=>[
+ [`${NUM[nU]} units, ${nU*3.5} ft of heat`,'Each box runs its own 2 x 42 in strip with four probes. One cable links them.',9,()=>{four()},0,all()],
+ ['Any knob starts them all','Pressing one knob starts every box. The lowest-numbered box on the cable leads, with no setup.',10,()=>{four()},14,all(),{at:[[1.2,()=>Q.start()]]}],
+ ['Cold spots without the link',`Two spots of extra metal, on units ${unit(.3)} and ${unit(.93)}. On their own, the strips finish at very different times.`,13,()=>{four({link:false,spots:COLD()});Q.start()},85,all(),{view:'time'}],
+ ['The link makes them wait','Same cold spots, now linked. The faster strips hold back so they all climb together. Dashed lines are the run before.',14,()=>{four({link:false,spots:COLD()});Q.start();whole();Q.cool();Q.s.link=true;Q.fresh();Q.wire();Q.start()},75,all(),{view:'time'}],
+ ['They arrive together','The soak minute starts only when every probe is at 90°C or above, so every strip gets the same soak.',11,()=>{four({spots:COLD()});Q.start();until(I=>I.every(b=>b.lo>86))},16,all()],
+ ['Move a cold spot mid-run',`The spot slides from unit ${unit(.3)} to unit ${unit(far())}. The group follows whichever strip is now the slowest.`,15,()=>{four({spots:[{x:.30,kind:'mass',size:.12}]});Q.start();until(I=>I[0].t>100)},14,all(V3(-.45,-1,.8),1.02),{each:t=>{const k=mm((t-3)/6,0,1);Q.moveSpot(0,.30+(far()-.30)*k*k*(3-2*k))}}],
  ['Auto-tune learns the strip','Each box switches full on and off around 78°C, then measures the swing and how long it takes.',15,()=>{four();Q.tune()},31,all(),{view:'time'}],
  ['Before and after tuning','Dashed: factory settings. Solid: tuned. It gets to 90°C sooner and overshoots less.',13,()=>{four();Q.start();whole();Q.cool();Q.tune();whole();Q.cool();Q.start()},24,all(),{view:'time'}],
- ['Probes that read wrong','Uncalibrated type K probes can be a couple of degrees off. The dots are readings, the lines are the real temperature.',10,()=>{four();Q.err(1);Q.start();until(I=>I[0].st=='SOAK')},3,all(V3(-.45,-1,.8),1150)],
- ['Calibrated at 90 and 110°C','Each probe is compared with a reference at two points and corrected. The dots now sit on the lines.',10,()=>{four();Q.err(2);Q.start();until(I=>I[0].st=='SOAK')},3,all(V3(-.45,-1,.8),1150)],
- ['One STOP stops all four','The STOP buttons share one loop. Pressing any of them drops the relays in every box.',10,()=>{four({spots:COLD()});Q.start();until(I=>I[0].t>150)},10,all(),{at:[[3,()=>{if(!Q.s.stop)Q.stop()}]]}]];
-const steps=()=>sys==4?DEMO4:DEMO;
+ ['Probes that read wrong','Uncalibrated type K probes can be a couple of degrees off. The dots are readings, the lines are the real temperature.',10,()=>{four();Q.err(1);Q.start();until(I=>I[0].st=='SOAK')},3,all(V3(-.45,-1,.8),1.02)],
+ ['Calibrated at 90 and 110°C','Each probe is compared with a reference at two points and corrected. The dots now sit on the lines.',10,()=>{four();Q.err(2);Q.start();until(I=>I[0].st=='SOAK')},3,all(V3(-.45,-1,.8),1.02)],
+ ['One STOP stops them all','The STOP buttons share one loop. Pressing any of them drops the relays in every box.',10,()=>{four({spots:COLD()});Q.start();until(I=>I[0].t>150)},10,all(),{at:[[3,()=>{if(!Q.s.stop)Q.stop()}]]}]];
+const steps=()=>sys==4?demo4():DEMO;
 const list=()=>{$('#steps').replaceChildren();steps().forEach((d,i)=>{const l=document.createElement('li'),b=document.createElement('button');b.textContent=(i+1)+'. '+d[0];b.onclick=()=>demo(i);l.append(b);$('#steps').append(l)})};
 function demo(i){di=(i+steps().length)%steps().length;const d=steps()[di],o=d[6]||{};if(sys==4){chart(o.view||'strip');diff=false}d[3]();lastSt=Zz().st;dt0=0;fired=0;speed=d[4];ex=0;padOn=!!o.pad;tagOn=true;cover(!!o.lid);xray(!!o.xray);layPad();look(...(sys==4?wide(d[5]):d[5]));$('#cap b').textContent=d[0];$('#cap span').textContent=d[1];document.querySelectorAll('#steps button').forEach((b,k)=>{b.setAttribute('aria-pressed',k==di);if(k==di)b.scrollIntoView({block:'nearest'})});place()}
 const play=on=>{playing=on;$('#play').textContent=on?'Pause':'Play';pressed('#play',on)};$('#play').onclick=()=>play(!playing);$('#prev').onclick=()=>demo(di-1);$('#next').onclick=()=>demo(di+1);
 
 // a long run needs more distance on a narrow screen, but not all of it: the ends may run off
-const wide=([t,d,k])=>[t,d,camera.aspect<1?k*.62:camera.aspect<1.6?k*.85:k*1.04];
+const wide=([t,d,k])=>[t.call?t():t.clone(),d,(k=k.call?k():k,camera.aspect<1?k*.62:camera.aspect<1.6?k*.85:k*1.04)];
 const chart=p=>{Q.s.plot=p;document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==p))};
 const spotRows=()=>{$('#f-spots').replaceChildren(...Q.s.spots.map((c,i)=>{const d=document.createElement('div');d.className='sp';d.innerHTML='<span>'+(i+1)+'</span><select aria-label="Cold spot '+(i+1)+' type"><option value="mass">Extra metal</option><option value="loss">Heat loss</option></select><input type="range" aria-label="Cold spot '+(i+1)+' size"><button aria-label="Remove cold spot '+(i+1)+'">×</button>';const[k,g,x]=[d.children[1],d.children[2],d.children[3]];
   k.value=c.kind;const l=c.kind=='loss';g.min=l?1:.02;g.max=l?20:.4;g.step=l?1:.02;g.value=c.size;g.title=c.size+(l?' W':' lb');k.onchange=()=>{c.kind=k.value;c.size=k.value=='loss'?5:.12;Q.put();Q.dirtySpots();spotRows()};g.oninput=()=>{c.size=+g.value;g.title=c.size+(l?' W':' lb');Q.put();Q.dirtySpots()};x.onclick=()=>{Q.s.spots.splice(i,1);Q.put();Q.dirtySpots();spotRows()};return d}));$('#f-add').disabled=Q.s.spots.length>5};
@@ -339,10 +341,12 @@ $('#f-link').onclick=()=>{Q.set({link:!Q.s.link});pressed('#f-link',Q.s.link)};$
 $('#f-len').onchange=e=>{Q.s.run=Q.s.past=null;Q.set({len:+e.target.value});const v=Q.view();look(...wide([v.t,v.d,v.r]))};$('#f-mat').onchange=e=>{Q.s.run=Q.s.past=null;Q.set({mat:e.target.value})};$('#f-th').onchange=e=>{Q.s.run=Q.s.past=null;Q.set({mm:+e.target.value})};$('#f-cal').onchange=e=>Q.err(+e.target.value);
 const lim=()=>{const h=+$('#f-hold').value,t=+$('#f-trip').value,ok=Q.limits(h,t);$('#f-err').hidden=ok;$('#f-err').textContent=ok?'':t<=h?'High trip has to be above the hold temperature. Still using '+Q.s.trip+'°C.':h-3+5>=t-0||t-(h-3)<=5?'High trip has to be more than 2°C above the hold. Still using '+Q.s.trip+'°C.':'Out of range. Still holding at '+Q.s.hold+'°C with the trip at '+Q.s.trip+'°C.'};$('#f-hold').onchange=$('#f-trip').onchange=lim;
 function say4(I){const s=Q.s,f=I.find(b=>b.st=='FAULT'&&b.why!='OTHER BOX'),n=I.indexOf(f)+1,lo=Math.min(...I.map(b=>b.lo)),t=I.find(b=>b.st=='TUNE'),a=s.run?.arr.filter(v=>v)||[],b='Start all to run, or auto-tune first. Add cold spots and drag them along the chart.';
-  return s.stop?'STOP is in. All four boxes are off. Click it again to release.':f?(f.why=='UNBALANCED'?`Unit ${n} could not bring its cold spot up in 15 minutes, so the run stopped. Make the spot smaller, or link the boxes.`:`Unit ${n}: ${f.why.toLowerCase()}. ${s.link?'The linked boxes stopped with it. ':''}Reset to try again.`):t?`Auto-tuning around ${(s.hold-15).toFixed(0)}°C. Each box is measuring its own strip.`:I.some(b=>b.st=='HEAT')?(s.link?'Linked: boxes that get ahead wait for the slowest one, now at '+lo.toFixed(1)+'°C.':'Not linked: each box heats at its own pace.'):I.some(b=>b.st=='SOAK')?'Soaking for one minute, with every probe at temperature.':a.length==4?`Reached temperature ${Math.round(Math.max(...a)-Math.min(...a))} s apart. Peak ${s.run.peak.toFixed(1)}°C. Start again to compare.`:s.run?.label=='Auto-tune'?'Tuned. Reset and cool, then start to see the difference.':b}
+  return s.stop?'STOP is in. Every box is off. Click it again to release.':f?(f.why=='UNBALANCED'?`Unit ${n} could not bring its cold spot up in 15 minutes, so the run stopped. Make the spot smaller, or link the boxes.`:`Unit ${n}: ${f.why.toLowerCase()}. ${s.link?'The linked boxes stopped with it. ':''}Reset to try again.`):t?`Auto-tuning around ${(s.hold-15).toFixed(0)}°C. Each box is measuring its own strip.`:I.some(b=>b.st=='HEAT')?(s.n<2?'Heating to '+(s.hold-3).toFixed(0)+'°C. The coldest probe is in control.':s.link?'Linked: boxes that get ahead wait for the slowest one, now at '+lo.toFixed(1)+'°C.':'Not linked: each box heats at its own pace.'):I.some(b=>b.st=='SOAK')?'Soaking for one minute, with every probe at temperature.':a.length==s.n&&s.n<2?`Reached temperature in ${Math.round(a[0])} s. Peak ${s.run.peak.toFixed(1)}°C. Start again to compare.`:a.length==s.n?`Reached temperature ${Math.round(Math.max(...a)-Math.min(...a))} s apart. Peak ${s.run.peak.toFixed(1)}°C. Start again to compare.`:s.run?.label=='Auto-tune'?'Tuned. Reset and cool, then start to see the difference.':b}
+const setN=n=>{nU=n;document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==n));$('#f-link').disabled=n<2};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{setN(+b.dataset.n);if(mode=='demo'){list();demo(di);return}Q.units(nU);const v=Q.view();look(...wide([v.t,v.d,v.r]))});setN(4);
 function setSys(u){if(u==sys)return;sys=u;const m=mode;mode='';setMode(m)}document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>setSys(+b.dataset.u));
 function setMode(m){if(m==mode)return;mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m));for(const k of['look','try','demo'])$('#'+k).hidden=k!=m;history.replaceState(null,'',m=='look'?location.pathname:'#'+(m=='try'?'interactive':'demo')+(sys==4?'-4':''));
-  const f4=sys==4&&m!='look';document.querySelectorAll('[data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u==sys));$('#try1').hidden=sys==4;$('#try4').hidden=sys!=4;one.visible=!f4;Q.root.visible=f4;Q.plot.hidden=!f4;$('#cap').classList.toggle('top',f4);list();size();
+  const f4=sys==4&&m!='look';document.querySelectorAll('[data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u==sys));document.querySelectorAll('.cnt').forEach(e=>e.hidden=sys!=4);document.querySelector('#demo [data-n="1"]').hidden=true;if(m=='demo'&&sys==4&&nU<2)setN(2);$('#try1').hidden=sys==4;$('#try4').hidden=sys!=4;one.visible=!f4;Q.root.visible=f4;Q.plot.hidden=!f4;$('#cap').classList.toggle('top',f4);list();size();
   select([]);hid.clear();boxes.forEach(c=>c.checked=true);$('#sec').value=1;section();ex=0;$('#ex').value=0;el.style.cursor='';$('#cap').hidden=m!='demo';vis();sim.reset();pressed('#rev',false);
   $('#hint').hidden=false;$('#hint').textContent=m=='try'?'Click the knob or STOP, drag the probes, drag empty space to orbit':'Drag to orbit, right-drag to pan, scroll to zoom'+(m=='look'?', click a part for details':'');
   if(m=='demo'&&f4)$('#hint').hidden=true;
@@ -373,7 +377,7 @@ function size(){const w=view.clientWidth,h=view.clientHeight-(Q.plot.hidden?0:Q.
 function hash(){const h=location.hash;const u=/-4$/.test(h)?4:1,m=h.startsWith('#interactive')?'try':h.startsWith('#demo')?'demo':'look';if(u!=sys&&m!='look'){sys=u;mode=''}setMode(m)}
 look(C0,V3(-.55,-1,.6),215,true);hash();addEventListener('hashchange',()=>hash());
 $('#load').remove();requestAnimationFrame(frame);
-window.__viewer={S,sim,Q,setSys,chart,camera,controls,setMode,demo,play,cover,xray,find,src,keyed,project:(x,y,z)=>{const v=V3(x,y,z).project(camera),r=el.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
+window.__viewer={setN,S,sim,Q,setSys,chart,camera,controls,setMode,demo,play,cover,xray,find,src,keyed,project:(x,y,z)=>{const v=V3(x,y,z).project(camera),r=el.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
 </script>
 </body>
 </html>

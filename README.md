@@ -6,7 +6,7 @@
 |---|---|
 | `index.html` | The page: three.js viewer, interactive mode (`#interactive`, `#interactive-4`), demonstration (`#demo`, `#demo-4`) |
 | `sim.js` | Front panel, control and heater pad simulation |
-| `four.js`, `control.wasm` | Four linked boxes on heater strips. The wasm is the controller's own control and link code, compiled with a strip simulation |
+| `four.js`, `control.wasm` | One to four chained boxes on heater strips. The wasm is the controller's own control and link code, compiled with a strip simulation |
 | `model.dat`, `scene.json` | The model: gzipped mesh stream, and part names, groups, colors and positions |
 | `board.jpg` | Copper and silkscreen artwork for the circuit board |
 | `bake/` | Scripts that made the model from the enclosure (CadQuery) and KiCad board. They need the board project beside them and still hold local paths |

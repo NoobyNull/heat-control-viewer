@@ -2,7 +2,7 @@
 // 5x7 font, 5 column bytes per character, ASCII 32-95 (lower case is drawn as capitals)
 const F='0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313086462 3649552250 0005030000 001C224100 0041221C00 14083E0814 08083E0808 0050300000 0808080808 0060600000 2010080402 3E5149453E 00427F4000 4261514946 2141454B31 1814127F10 2745454539 3C4A494930 0171090503 3649494936 064949291E 0036360000 0056360000 0814224100 1414141414 0041221408 0201510906 324979413E 7E1111117E 7F49494936 3E41414122 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543 007F414100 0204081020 0041417F00 0402010204 4040404040'.split(' ').map(h=>h.match(/../g).map(x=>parseInt(x,16)));
 const DEG=[0,6,9,9,6];
-const S={},base={n:4,gap:5,hold:93,min:90,max:100,soak:60,beep:40,oa:0,ob:0,oc:0,od:0,w:500,d:5};for(const k in base)S[k]=S[k+2]=base[k];Object.assign(S,{line:120,pad:115,amps:15,z2:false});const C=(z,k)=>S[k+(z.i?2:'')],AB='ABCD';
+const S={},base={n:4,gap:5,hold:93,min:90,max:100,soak:60,beep:40,oa:0,ob:0,oc:0,od:0,w:500,d:5};for(const k in base)S[k]=S[k+2]=base[k];Object.assign(S,{line:120,pad:115,amps:15,units:1,z2:false});const C=(z,k)=>S[k+(z.i?2:'')],AB='ABCD';
 const NX=24,NY=16,DX=.0127,AMB=22,MAT={al:[167,2700,896],cu:[388,8940,385],br:[120,8530,375]};
 const D={mat:'al',th:6.35,cx:.82,cy:.72,w:0,kind:'mass',pr:[[.14,.2],[.86,.2],[.14,.8],[.86,.8]]};
 const at=(T,[u,v])=>{const x=Math.max(0,Math.min(NX-1.001,u*NX-.5)),y=Math.max(0,Math.min(NY-1.001,v*NY-.5)),i=x|0,j=y|0,a=x-i,b=y-j,q=j*NX+i;return (T[q]*(1-a)+T[q+1]*a)*(1-b)+(T[q+NX]*(1-a)+T[q+NX+1]*a)*b};
@@ -16,9 +16,9 @@ const rd=z=>z.p.slice(0,z.n||C(z,'n')).map((t,i)=>t+(z.n?0:C(z,'o'+'abcd'[i]))),
 let Z=[zone(0),zone(1)],view=0,rev=false,scr='run',sel=0,ed=false,grp=0,speed=30,ang=0,beep=0,stop=false,stuck=false;
 const g=(n,k,u,lo,hi,s,d,p)=>({n,k,u,lo,hi,s,d,p});
 const zi=x=>[g('PROBES','n'+x,'',1,4,1,0),g('GAP LIMIT','gap'+x,'C',1,9.9,.1,1),g('TARGET','min'+x,'C',25,225,.1,1),g('HOLD AT','hold'+x,'C',30,225,.1,1),g('HIGH TRIP','max'+x,'C',35,230,.1,1),g('SOAK TIME','soak'+x,'S',0,3600,1,0),g('BEEP AT','beep'+x,'C',25,200,.1,1),...[...AB].map((c,i)=>g('OFFSET '+c,'o'+'abcd'[i]+x,'C',-20,20,.1,1,i+1)),g('PAD WATTS','w'+x,'W',5,5000,1,0),g('WATTS/IN2','d'+x,'',.1,50,.1,1)];
-const lists=[zi(''),zi('2'),[g('LINE VOLTS','line','V',90,250,1,0),g('PAD VOLTS','pad','V',90,250,1,0),g('OUTLET AMPS','amps','A',1,30,.1,1)]];
+const lists=[zi(''),zi('2'),[g('LINE VOLTS','line','V',90,250,1,0),g('PAD VOLTS','pad','V',90,250,1,0),g('OUTLET AMPS','amps','A',1,30,.1,1),g('CHAINED UNITS','units','',1,4,1,0)]];
 const list=i=>lists[i].filter(q=>!q.p||S[i?'n2':'n']>=q.p);
-const top_=['BACK','ZONE 1 SETUP','ZONE 2 SETUP','ZONE 2','OUTLET','AUTOTUNE'];
+const top_=['BACK','ZONE 1 SETUP','ZONE 2 SETUP','ZONE 2','OUTLET AND LINK','AUTOTUNE'];
 function pen(cv){const c=cv.getContext('2d');c.fillStyle='#050607';c.fillRect(0,0,128,64);let on='#d9f1ff',off='#050607',col=on;
  const p={inv:v=>col=v?off:on,box:(x,y,w,h)=>{c.fillStyle=col;c.fillRect(x|0,y|0,w|0,h|0)},
  glyph(G,x,y,k){G.forEach((b,i)=>{for(let r=0;r<7;r++)if(b>>r&1)p.box(x+i*k,y+r*k,k,k)})},
@@ -70,6 +70,7 @@ function hit(){stop=!stop;stuck=false;if(stop){scr='run';ed=false;live().forEach
 const swap=()=>live().forEach(z=>Object.assign(z,{st:'FAULT',why:'REVERSED',more:'LINE/NEUTRAL SWAPPED',pw:0}));
 function press(){if(stop)return;if(scr=='run'&&rev){swap();return}if(scr=='run'){if(hot())Z.forEach(z=>{if(/HEAT|SOAK|TUNE/.test(z.st))z.st='COOLING'});
    else if(live().some(z=>z.st!='READY'))live().forEach(z=>Object.assign(z,{st:'READY',hist:[]}));
+   else if(S.units>1)live().forEach(z=>Object.assign(z,{st:'FAULT',why:'UNIT MISSING',more:'FOUND 1 OF '+S.units+' UNITS',pw:0}));
    else live().forEach(z=>Object.assign(z,{st:'HEAT',hist:[],soak:C(z,'soak'),sc:lo(z),sT:0}))}
  else if(scr=='top'){if(!sel)scr='run';else if(sel==3){S.z2=!S.z2;Z[1]=zone(1)}else if(sel==5)tune();else if(sel<5){grp=sel==4?2:sel-1;scr='list';sel=0}}
  else if(ed)ed=false;else if(!sel){scr='top';sel=grp==2?4:grp+1}else ed=true}
@@ -83,4 +84,4 @@ export {S,C,NX,NY,AMB,D,at,PR0,probe,setCs,rd,lo,hi,gap,render,live,hot,tick,ove
 export const st={get Z(){return Z},get scr(){return scr},get sel(){return sel},get ed(){return ed},get grp(){return grp},get view(){return view},get ang(){return ang},get stop(){return stop},get stuck(){return stuck},get rev(){return rev},
  set stuck(v){stuck=v},set rev(v){rev=v},set scr(v){scr=v;ed=false}};
 export const screen=()=>({Z,scr,sel,ed,grp,two:S.z2,view,hint:hot()?'PRESS TO STOP':live().every(z=>z.st=='READY')?'PRESS TO START':'PRESS TO RESET'});
-export function reset(){for(const k in base)S[k]=S[k+2]=base[k];S.g=S.g2=null;S.z2=false;stop=stuck=rev=ed=false;scr='run';view=0;Z=[zone(0),zone(1)];D.pr=PR0.map(p=>[...p]);D.cx=.82;D.cy=.72;D.w=0;D.kind='mass';D.mat='al';D.th=6.35;setCs()}
+export function reset(){for(const k in base)S[k]=S[k+2]=base[k];S.g=S.g2=null;S.units=1;S.z2=false;stop=stuck=rev=ed=false;scr='run';view=0;Z=[zone(0),zone(1)];D.pr=PR0.map(p=>[...p]);D.cx=.82;D.cy=.72;D.w=0;D.kind='mass';D.mat='al';D.th=6.35;setCs()}
