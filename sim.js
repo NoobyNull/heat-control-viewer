@@ -2,7 +2,7 @@
 // 5x7 font, 5 column bytes per character, ASCII 32-95 (lower case is drawn as capitals)
 const F='0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313086462 3649552250 0005030000 001C224100 0041221C00 14083E0814 08083E0808 0050300000 0808080808 0060600000 2010080402 3E5149453E 00427F4000 4261514946 2141454B31 1814127F10 2745454539 3C4A494930 0171090503 3649494936 064949291E 0036360000 0056360000 0814224100 1414141414 0041221408 0201510906 324979413E 7E1111117E 7F49494936 3E41414122 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543 007F414100 0204081020 0041417F00 0402010204 4040404040'.split(' ').map(h=>h.match(/../g).map(x=>parseInt(x,16)));
 const DEG=[0,6,9,9,6];
-const S={},base={n:4,gap:5,hold:93,min:90,max:100,soak:60,beep:40,oa:0,ob:0,oc:0,od:0,w:500,d:5};for(const k in base)S[k]=S[k+2]=base[k];Object.assign(S,{line:120,pad:115,amps:15,units:1,z2:false});const C=(z,k)=>S[k+(z.i?2:'')],AB='ABCD';
+const S={},base={ramp:0,n:4,gap:5,hold:93,min:90,max:100,soak:60,beep:40,oa:0,ob:0,oc:0,od:0,w:500,d:5};for(const k in base)S[k]=S[k+2]=base[k];Object.assign(S,{line:120,pad:115,amps:15,units:1,z2:false});const C=(z,k)=>S[k+(z.i?2:'')],AB='ABCD';
 const NX=24,NY=16,DX=.0127,AMB=22,MAT={al:[167,2700,896],cu:[388,8940,385],br:[120,8530,375]};
 const D={mat:'al',th:6.35,cx:.82,cy:.72,w:0,kind:'mass',pr:[[.14,.2],[.86,.2],[.14,.8],[.86,.8]]};
 const at=(T,[u,v])=>{const x=Math.max(0,Math.min(NX-1.001,u*NX-.5)),y=Math.max(0,Math.min(NY-1.001,v*NY-.5)),i=x|0,j=y|0,a=x-i,b=y-j,q=j*NX+i;return (T[q]*(1-a)+T[q+1]*a)*(1-b)+(T[q+NX]*(1-a)+T[q+NX+1]*a)*b};
@@ -15,7 +15,7 @@ const zone=i=>({i,st:'READY',T:new Float32Array(NX*NY).fill(23),tc:23,T2:new Flo
 const rd=z=>z.p.slice(0,z.n||C(z,'n')).map((t,i)=>t+(z.n?0:C(z,'o'+'abcd'[i]))),lo=z=>Math.min(...rd(z)),hi=z=>Math.max(...rd(z)),gap=z=>hi(z)-lo(z);
 let Z=[zone(0),zone(1)],view=0,rev=false,scr='run',sel=0,ed=false,grp=0,speed=30,ang=0,beep=0,stop=false,stuck=false;
 const g=(n,k,u,lo,hi,s,d,p)=>({n,k,u,lo,hi,s,d,p});
-const zi=x=>[g('PROBES','n'+x,'',1,4,1,0),g('GAP LIMIT','gap'+x,'C',1,9.9,.1,1),g('TARGET','min'+x,'C',25,225,.1,1),g('HOLD AT','hold'+x,'C',30,225,.1,1),g('HIGH TRIP','max'+x,'C',35,230,.1,1),g('SOAK TIME','soak'+x,'S',0,3600,1,0),g('BEEP AT','beep'+x,'C',25,200,.1,1),...[...AB].map((c,i)=>g('OFFSET '+c,'o'+'abcd'[i]+x,'C',-20,20,.1,1,i+1)),g('PAD WATTS','w'+x,'W',5,5000,1,0),g('WATTS/IN2','d'+x,'',.1,50,.1,1)];
+const zi=x=>[g('PROBES','n'+x,'',1,4,1,0),g('GAP LIMIT','gap'+x,'C',1,9.9,.1,1),g('TARGET','min'+x,'C',25,225,.1,1),g('HOLD AT','hold'+x,'C',30,225,.1,1),g('HIGH TRIP','max'+x,'C',35,230,.1,1),g('RAMP C/MIN','ramp'+x,'',0,50,.1,1),g('SOAK TIME','soak'+x,'S',0,3600,1,0),g('BEEP AT','beep'+x,'C',25,200,.1,1),...[...AB].map((c,i)=>g('OFFSET '+c,'o'+'abcd'[i]+x,'C',-20,20,.1,1,i+1)),g('PAD WATTS','w'+x,'W',5,5000,1,0),g('WATTS/IN2','d'+x,'',.1,50,.1,1)];
 const lists=[zi(''),zi('2'),[g('LINE VOLTS','line','V',90,250,1,0),g('PAD VOLTS','pad','V',90,250,1,0),g('OUTLET AMPS','amps','A',1,30,.1,1),g('CHAINED UNITS','units','',1,4,1,0)]];
 const list=i=>lists[i].filter(q=>!q.p||S[i?'n2':'n']>=q.p);
 const top_=['BACK','ZONE 1 SETUP','ZONE 2 SETUP','ZONE 2','OUTLET AND LINK','AUTOTUNE'];
@@ -55,8 +55,8 @@ function tuneStep(z,dt){const T=z.tn,L=lo(z),t=C(z,'hold')-15,cap=100*Math.min(1
 function tune(){if(stop||rev||!live().every(z=>z.st=='READY'))return;scr='run';view=1;live().forEach(z=>Object.assign(z,{st:'TUNE',hist:[],tn:{on:true,t:0,x:0,n:0,a:0,p:0,hi:-1e9,lo:1e9}}))}
 function tick(dt){for(const z of live()){
   const b=z.st=='HEAT'||z.st=='SOAK',N=C(z,'n'),G=C(z,'gap'),M=C(z,'min'),X=C(z,'max'),lim=v=>Math.max(0,Math.min(1,v));
-  if(z.st=='TUNE')tuneStep(z,dt);else if(b){const L=lo(z);z.ez=N>1?Math.min(lim((1.2-gap(z)/G)/.4),lim((X-1-hi(z))/2)):1;const e=C(z,'hold')-L,cap=100*Math.min(1,(S.pad/S.line)**2)*z.ez,sl=(L-z.L)/dt;z.L=L;z.sl=(z.sl||0)+(sl-(z.sl||0))*Math.min(1,dt/3);const K=S['g'+(z.i?2:'')]||[8,.05,90],pd=e*K[0]-z.sl*K[2];if(!((pd+z.I>=cap&&e>0)||(pd+z.I<=0&&e<0)))z.I=Math.max(0,Math.min(92,z.I+e*K[1]*dt));z.pw=Math.round(Math.max(0,Math.min(cap,pd+z.I)));if(stuck)z.pw=100;
-   if(z.ez>=1||L>=z.sc+1||(z.st=='SOAK'&&L>=M)){z.sc=L;z.sT=0}else z.sT+=dt}else{z.pw=0;z.ez=1;z.I=0;z.sl=0;z.L=lo(z)}
+  if(z.st=='TUNE')tuneStep(z,dt);else if(b){const L=lo(z);z.ez=N>1?Math.min(lim((1.2-gap(z)/G)/.4),lim((X-1-hi(z))/2)):1;const rp=C(z,'ramp'),H0=C(z,'hold');let rr=0;z.rf??=rp>0?Math.min(L,H0):H0;if(rp>0&&z.rf<H0){if(z.rf-L<=3)rr=rp/60;z.rf=Math.min(H0,z.rf+rr*dt)}else z.rf=H0;const e=z.rf-L,cap=100*Math.min(1,(S.pad/S.line)**2)*z.ez,sl=(L-z.L)/dt;z.L=L;z.sl=(z.sl||0)+(sl-(z.sl||0))*Math.min(1,dt/3);const K=S['g'+(z.i?2:'')]||[8,.05,90],pd=e*K[0]-(z.sl-rr)*K[2];if(!((pd+z.I>=cap&&e>0)||(pd+z.I<=0&&e<0)))z.I=Math.max(0,Math.min(92,z.I+e*K[1]*(rr?5:1)*dt));z.pw=Math.round(Math.max(0,Math.min(cap,pd+z.I)));if(stuck)z.pw=100;
+   if(z.ez>=1||L>=z.sc+1||(z.st=='SOAK'&&L>=M)){z.sc=L;z.sT=0}else z.sT+=dt}else{z.pw=0;z.ez=1;z.rf=null;z.I=0;z.sl=0;z.L=lo(z)}
   z.heat+=(z.pw/100*C(z,'w')*(S.line/S.pad)**2-z.heat)*Math.min(1,dt/10);plate(z,z.heat,dt);probe(z);
   const L=lo(z),H=hi(z),nm=t=>(z.i+1)+AB[rd(z).indexOf(t)];
   if(z.st=='HEAT'&&L>=M){z.st='SOAK';z.soak=C(z,'soak')}
