@@ -28,7 +28,7 @@ export async function make({S,geos,world,camera,wasm,view,std,ramp}){
   const inst=[],lamp={},M=new THREE.Matrix4(),glass=[];
   S.bodies.forEach(b=>{const n=S.parts[b.q].n;if(b.a<1||b.a>3||/^TC |Standoff|Mounting|Probe lead|Encoder|contacts/i.test(n))return;
     const im=new THREE.InstancedMesh(geos[b.p],std({color:0xffffff,clippingPlanes:[]}),U);im.frustumCulled=false;im.userData.M=b.M;for(let u=0;u<U;u++)im.setColorAt(u,b.col);root.add(im);inst.push(im);
-    if(/^(red|grn)1$/.test(b.k)){lamp[b.k]=im;im.material=new THREE.MeshBasicMaterial({toneMapped:false})}});
+    if(/^(out[12]|unit)$/.test(b.k)){lamp[b.k]=im;im.material=new THREE.MeshBasicMaterial({toneMapped:false})}});
   const scr=Array.from({length:U},()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(55,27.5).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({map:t,toneMapped:false}));root.add(m);return{c,t,m}});
   // ---- strips
@@ -47,7 +47,7 @@ export async function make({S,geos,world,camera,wasm,view,std,ramp}){
   function wire(){wires.children.forEach(m=>m.geometry.dispose());wires.clear();const I=info();
     for(let u=0;u<s.n;u++){const b=geo['b'+u],ox=b+S.geo.outlet[0]-17.4,oz=S.geo.outlet[1],plug=new THREE.Mesh(new THREE.BoxGeometry(26,24,22),black);plug.position.set(ox,-20,oz);const px=geo.x0+u*(geo.seg+geo.gap)+geo.seg*.12;wires.add(plug,tube([V3(ox,-30,oz),V3(ox,-62,oz-20),V3((ox+px)/2,-100,6),V3(px,-130,4),V3(px,WY+26,2)],3.4,black));
       I[u].pos.forEach((p,i)=>{const jy=[110,110,140,140][i],jz=i%2?55:82,X0=b+304.8,tx=X((u+p)/s.n),tip=new THREE.Mesh(new THREE.SphereGeometry(4,16,12),tipM);tip.position.set(tx,WY,zt()+2.5);wires.add(tip,tube([V3(X0+18,jy,jz),V3(X0+38,jy-12,jz*.8),V3(X0+34,-30-i*7,14),V3(mm(tx,Math.min(tx,X0+20),Math.max(tx,X0+20)),-90-i*9,8),V3(tx,-135,14+i*2),V3(tx,WY+14,zt()+9),V3(tx,WY,zt()+3)],1.7,brown))});
-      if(u<s.n-1&&s.link){const n=geo['b'+(u+1)],d=n-b;wires.add(tube([V3(b+318,234,80),V3(b+340,250,78),V3(b+334,335,40),V3(b+304.8+(d-304.8)*.5,350,8),V3(n+150,350,6),V3(n+320,338,20),V3(n+340,262,44),V3(n+318,234,48)],4.5,blue,60))}}}
+      if(u<s.n-1&&s.link){const n=geo['b'+(u+1)],g=n-b-304.8,L=b+304.8;wires.add(tube([V3(L+16,234,104),V3(L+34,234,103),V3(L+g*.3,234,104-Math.min(60,g*.12)),V3(L+g*.7,234,104-Math.min(60,g*.12)),V3(n-34,234,103),V3(n-16,234,104)],4.5,blue,60))}}}
   const lumpG=new THREE.BoxGeometry(25.4,46,1).translate(0,0,.5),ringG=new THREE.RingGeometry(19,23,40);
   function dirtySpots(){lumps.children.forEach(m=>m.material.dispose());lumps.clear();s.spots.forEach(c=>{const l=c.kind=='loss',m=new THREE.Mesh(l?ringG:lumpG,l?new THREE.MeshBasicMaterial({color:0x4db4ff,side:THREE.DoubleSide,toneMapped:false}):std({metalness:.1,clippingPlanes:[]}));if(!l)m.scale.z=Math.max(4,c.size*453.6/2.7e-3/(25.4*46));lumps.add(m)});seat()}
   const seat=()=>lumps.children.forEach((m,i)=>m.position.set(X(s.spots[i].x),WY,zt()+.7));
@@ -73,10 +73,10 @@ export async function make({S,geos,world,camera,wasm,view,std,ramp}){
     pH.forEach((b,k)=>{const c=I[k>>2],i=k&3;b.hidden=!c||s.plot!='strip';if(b.hidden)return;b.style.transform=`translate(${px(((k>>2)+c.pos[i])/s.n)}px,${py(c.p[i])}px)`;b.style.setProperty('--c',COL[k>>2]);b.setAttribute('aria-label',`Unit ${(k>>2)+1} probe ${'ABCD'[i]}, ${c.p[i].toFixed(1)} degrees. Arrow keys move it`)});
     const sp=F(x.spots(),36);cH.forEach((b,i)=>{const c=s.spots[i];b.hidden=!c||s.plot!='strip';if(b.hidden)return;b.style.transform=`translate(${px(c.x)}px,${h-15}px)`;const t=sp[i*6+4].toFixed(0)+'°';if(b.textContent!=t){b.textContent=t;b.setAttribute('aria-label',`Cold spot ${i+1}, ${t}. Arrow keys move it`)}})}
   // ---- every frame
-  const C=new THREE.Color(),lit=(k,u,on,a,b)=>{lamp[k].setColorAt(u,C.set(on?a:b));lamp[k].instanceColor.needsUpdate=true};
-  function paint(n){const I=info(),T=F(x.temps(),NC);for(let i=0;i<NC;i++){im.data.set(ramp(T[i]),i*4);im.data[i*4+3]=255}hx.putImageData(im,0,0);ht.needsUpdate=true;
+  const C=new THREE.Color(),lit=(k,u,c)=>{if(!lamp[k])return;lamp[k].setColorAt(u,C.set(c||0x4a4e52));lamp[k].instanceColor.needsUpdate=true};
+  function paint(n,peek=-1){const I=info(),T=F(x.temps(),NC);for(let i=0;i<NC;i++){im.data.set(ramp(T[i]),i*4);im.data[i*4+3]=255}hx.putImageData(im,0,0);ht.needsUpdate=true;
     const sp=F(x.spots(),36);lumps.children.forEach((m,i)=>{if(s.spots[i].kind!='loss')m.material.color.setRGB(...ramp(sp[i*6+4]).map(v=>v/255),THREE.SRGBColorSpace)});
-    I.forEach((b,u)=>{lit('red1',u,b.pw>0&&n%2000<b.pw*20,0xff3018,0x6e140e);lit('grn1',u,!/HEAT|SOAK|TUNE/.test(b.st),0x25e06a,0x0f5226);
+    I.forEach((b,u)=>{lit('out1',u,sim.light(sim.outletCode(true,/HEAT|SOAK|TUNE/.test(b.st),b.pw>0,b.hi),n));lit('out2',u,0);b.code=sim.unitCode([b],s);lit('unit',u,sim.light(peek<0?b.code:peek,n));
       sim.render(scr[u].c,{scr:'run',view:b.st=='TUNE'?1:0,Z:[{i:0,n:4,st:b.st=='COOLING'?'COOLING':b.st,p:b.p,soak:b.soak,pw:b.pw,ez:b.ease?.5:1,hist:s.run?s.run.u[u].filter((_,i)=>i%3==0):[],why:b.why,more:b.why=='STOPPED'?'TWIST RED BUTTON':b.why=='UNBALANCED'?'COLD SPOT TOO BIG':'CHECK EACH BOX'}]});scr[u].t.needsUpdate=true;
       const w=b.st=='HEAT'?`${b.lo.toFixed(1)}°, ${b.wait?'waiting':b.ease?'evening out':'heating'} ${b.pw}%`:b.st=='SOAK'?`${b.lo.toFixed(1)}°, soak ${Math.ceil(b.soak)} s`:b.st=='TUNE'?`${b.lo.toFixed(1)}°, tuning ${b.pw?'on':'off'}`:b.st=='FAULT'?b.why.toLowerCase():`${b.lo.toFixed(1)}°, ${b.st=='COOLING'?'cooling':b.st.toLowerCase()}`,t=(s.n>1&&s.link&&b.master?'Master. ':'')+w;if(rows[u].textContent!=t)rows[u].textContent=t});
     draw(I);return I}
